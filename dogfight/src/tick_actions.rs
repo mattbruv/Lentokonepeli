@@ -165,6 +165,7 @@ impl World {
             .get_player_controlling(ControllingEntity::Man(man_id))
         {
             player.set_last_runway(runway_id);
+            player.set_selected_runway(Some(runway_id));
             player.set_controlling(None);
             player.set_state(PlayerState::ChoosingRunway);
         }
@@ -203,6 +204,7 @@ impl World {
             if let Some(player) = player_id.and_then(|pid| self.players.get_mut(pid)) {
                 if runway_alive {
                     player.set_last_runway(runway_id);
+                    player.set_selected_runway(Some(runway_id));
                 }
                 player.set_controlling(None);
                 player.set_state(PlayerState::ChoosingRunway);
