@@ -107,6 +107,12 @@
       "value": "Nousu laskeutumisen jälkeen"
     }
   ],
+  "1gEF5C": [
+    {
+      "type": 0,
+      "value": "Tallennetaanko uusinta, josta tykkäsit?"
+    }
+  ],
   "1ms0hN": [
     {
       "type": 0,
@@ -1859,6 +1865,12 @@
       "value": " important building destroyed."
     }
   ],
+  "hQIXOw": [
+    {
+      "type": 0,
+      "value": "Hylkää"
+    }
+  ],
   "hfjqBq": [
     {
       "type": 0,
@@ -2136,6 +2148,12 @@
       "value": "Poista esiasetus"
     }
   ],
+  "oOTkCN": [
+    {
+      "type": 0,
+      "value": "Tallenna uusinta"
+    }
+  ],
   "oUrRwQ": [
     {
       "type": 0,
@@ -2346,6 +2364,12 @@
     {
       "type": 0,
       "value": ". This usually happens when a replay was recorded with a different version of the game."
+    }
+  ],
+  "u76yi5": [
+    {
+      "type": 0,
+      "value": "Isäntä aloitti uuden pelin, joten edellisen pelin uusinta on poistettu. Tykkäsit hetkestä siinä, joten isäntä lähetti sinulle kopion ennen sen poistamista."
     }
   ],
   "uBGNVH": [

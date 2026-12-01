@@ -63,6 +63,10 @@
     "defaultMessage": "Nousu laskeutumisen jälkeen",
     "description": "Game rule: milliseconds a runway is blocked for takeoffs after a plane lands on it"
   },
+  "1gEF5C": {
+    "defaultMessage": "Tallennetaanko uusinta, josta tykkäsit?",
+    "description": "Title of the dialog offering a guest the replay of the previous game after the host changed the map"
+  },
   "1ms0hN": {
     "defaultMessage": "Players",
     "description": "Host menu tab listing connected players"
@@ -1031,6 +1035,10 @@
     "defaultMessage": "{team, select, Centrals {Centrals} other {Allies}} important building destroyed.",
     "description": "Chat notice when a team's headquarters is destroyed"
   },
+  "hQIXOw": {
+    "defaultMessage": "Hylkää",
+    "description": "Button that closes the dialog without saving the previous game's replay"
+  },
   "hfjqBq": {
     "defaultMessage": "Flying",
     "description": "Heading for the group of flight related keybinds on the settings page"
@@ -1195,6 +1203,10 @@
     "defaultMessage": "Poista esiasetus",
     "description": "Tooltip for the button that deletes the selected rule preset"
   },
+  "oOTkCN": {
+    "defaultMessage": "Tallenna uusinta",
+    "description": "Button that saves the previous game's replay sent by the host"
+  },
   "oUrRwQ": {
     "defaultMessage": "Koneiden törmäykset",
     "description": "Game rule: planes can crash into each other"
@@ -1330,6 +1342,10 @@
   "u0u7ge": {
     "defaultMessage": "Playback hit an error at {time}. This usually happens when a replay was recorded with a different version of the game.",
     "description": "Message shown when replay playback fails partway through"
+  },
+  "u76yi5": {
+    "defaultMessage": "Isäntä aloitti uuden pelin, joten edellisen pelin uusinta on poistettu. Tykkäsit hetkestä siinä, joten isäntä lähetti sinulle kopion ennen sen poistamista.",
+    "description": "Text in the dialog offering a guest the replay of the previous game they liked a moment in"
   },
   "uBGNVH": {
     "defaultMessage": "Sallittu",

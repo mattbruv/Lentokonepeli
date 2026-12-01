@@ -63,6 +63,10 @@
     "defaultMessage": "Start nach einer Landung",
     "description": "Game rule: milliseconds a runway is blocked for takeoffs after a plane lands on it"
   },
+  "1gEF5C": {
+    "defaultMessage": "Das Replay speichern, das dir gefallen hat?",
+    "description": "Title of the dialog offering a guest the replay of the previous game after the host changed the map"
+  },
   "1ms0hN": {
     "defaultMessage": "Spieler",
     "description": "Host menu tab listing connected players"
@@ -1027,6 +1031,10 @@
     "defaultMessage": "Wichtiges Gebäude der {team, select, Centrals {Mittelmächte} other {Alliierten}} zerstört.",
     "description": "Chat notice when a team's headquarters is destroyed"
   },
+  "hQIXOw": {
+    "defaultMessage": "Verwerfen",
+    "description": "Button that closes the dialog without saving the previous game's replay"
+  },
   "hfjqBq": {
     "defaultMessage": "Fliegen",
     "description": "Heading for the group of flight related keybinds on the settings page"
@@ -1191,6 +1199,10 @@
     "defaultMessage": "Vorlage löschen",
     "description": "Tooltip for the button that deletes the selected rule preset"
   },
+  "oOTkCN": {
+    "defaultMessage": "Replay-Datei speichern",
+    "description": "Button that saves the previous game's replay sent by the host"
+  },
   "oUrRwQ": {
     "defaultMessage": "Flugzeugkollisionen",
     "description": "Game rule: planes can crash into each other"
@@ -1326,6 +1338,10 @@
   "u0u7ge": {
     "defaultMessage": "Bei {time} ist ein Wiedergabefehler aufgetreten. Das passiert meist, wenn ein Replay mit einer anderen Spielversion aufgenommen wurde.",
     "description": "Message shown when replay playback fails partway through"
+  },
+  "u76yi5": {
+    "defaultMessage": "Der Host hat ein neues Spiel gestartet, daher ist das Replay des letzten Spiels weg. Dir hat ein Moment darin gefallen, deshalb hat dir der Host vorher eine Kopie geschickt.",
+    "description": "Text in the dialog offering a guest the replay of the previous game they liked a moment in"
   },
   "uBGNVH": {
     "defaultMessage": "Erlaubt",

@@ -107,6 +107,12 @@
       "value": "Despegue tras un aterrizaje"
     }
   ],
+  "1gEF5C": [
+    {
+      "type": 0,
+      "value": "¿Guardar la repetición que te gustó?"
+    }
+  ],
   "1ms0hN": [
     {
       "type": 0,
@@ -1867,6 +1873,12 @@
       "value": " important building destroyed."
     }
   ],
+  "hQIXOw": [
+    {
+      "type": 0,
+      "value": "Descartar"
+    }
+  ],
   "hfjqBq": [
     {
       "type": 0,
@@ -2144,6 +2156,12 @@
       "value": "Eliminar preajuste"
     }
   ],
+  "oOTkCN": [
+    {
+      "type": 0,
+      "value": "Guardar archivo de repetición"
+    }
+  ],
   "oUrRwQ": [
     {
       "type": 0,
@@ -2354,6 +2372,12 @@
     {
       "type": 0,
       "value": ". This usually happens when a replay was recorded with a different version of the game."
+    }
+  ],
+  "u76yi5": [
+    {
+      "type": 0,
+      "value": "El anfitrión ha empezado una nueva partida, así que la repetición de la anterior se ha borrado. Te gustó un momento de ella, así que el anfitrión te envió una copia antes de borrarla."
     }
   ],
   "uBGNVH": [

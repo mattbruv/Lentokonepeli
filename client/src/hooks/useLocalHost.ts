@@ -21,6 +21,7 @@ type ConnectedPlayer = {
     connection: DataConnection;
     lastPing: number | null;
     replayTransfer: boolean;
+    unsavedLikeAt: number | null;
     commandWindowStart: number;
     commandCount: number;
     chatTimes: number[];
@@ -50,7 +51,7 @@ export function isPingMessage(message: unknown): message is PingMessage {
 export type ReplayMessage =
     | { type: "ReplayRequest" }
     | { type: "ReplayDenied"; data: number }
-    | { type: "ReplayStart"; data: number }
+    | { type: "ReplayStart"; data: number; pushed?: boolean }
     | { type: "ReplayChunk"; data: ArrayBuffer };
 
 export function isReplayMessage(message: unknown): message is ReplayMessage {
@@ -279,6 +280,7 @@ export function useLocalHost(
                     connection: conn,
                     lastPing: null,
                     replayTransfer: false,
+                    unsavedLikeAt: null,
                     commandWindowStart: performance.now(),
                     commandCount: 0,
                     chatTimes: [],
@@ -390,6 +392,7 @@ export function useLocalHost(
 
         if (!GUEST_COMMANDS.has(command.type)) return;
         if (command.type === "SendMessage" && !allowChat(user)) return;
+        if (command.type === "Highlight") user.unsavedLikeAt = performance.now();
 
         guestInput.current.push({ player_guid: user.player_guid, command });
     }
@@ -434,49 +437,56 @@ export function useLocalHost(
         user.replayTransfer = true;
 
         setTimeout(() => {
-            if (!conn.open) {
-                user.replayTransfer = false;
-                return;
-            }
-
             const now = performance.now();
             const cached = replayCache.current;
             if (!cached || now - cached.createdAt >= REPLAY_CACHE_MS) {
                 replayCache.current = { bytes: dogfight.engine.get_replay_file(), createdAt: now };
             }
-            const bytes = replayCache.current!.bytes;
+            sendReplay(user, replayCache.current!.bytes, replayCache.current!.createdAt, false);
+        }, 0);
+    }
 
-            const start: ReplayMessage = { type: "ReplayStart", data: bytes.length };
-            if (!safeSend(user, JSON.stringify(start))) {
+    function sendReplay(user: ConnectedPlayer, bytes: Uint8Array, createdAt: number, pushed: boolean) {
+        const conn = user.connection;
+        user.replayTransfer = true;
+        if (!conn.open) {
+            user.replayTransfer = false;
+            return;
+        }
+
+        const start: ReplayMessage = { type: "ReplayStart", data: bytes.length, pushed };
+        if (!safeSend(user, JSON.stringify(start))) {
+            user.replayTransfer = false;
+            return;
+        }
+
+        let offset = 0;
+        const sendChunks = () => {
+            if (!conn.open) {
                 user.replayTransfer = false;
                 return;
             }
 
-            let offset = 0;
-            const sendChunks = () => {
-                if (!conn.open) {
+            while (offset < bytes.length && conn.dataChannel.bufferedAmount < REPLAY_MAX_BUFFERED) {
+                const end = Math.min(offset + REPLAY_CHUNK_SIZE, bytes.length);
+                const chunk: ReplayMessage = { type: "ReplayChunk", data: bytes.slice(offset, end).buffer };
+                if (!safeSend(user, chunk)) {
                     user.replayTransfer = false;
                     return;
                 }
+                offset = end;
+            }
 
-                while (offset < bytes.length && conn.dataChannel.bufferedAmount < REPLAY_MAX_BUFFERED) {
-                    const end = Math.min(offset + REPLAY_CHUNK_SIZE, bytes.length);
-                    const chunk: ReplayMessage = { type: "ReplayChunk", data: bytes.slice(offset, end).buffer };
-                    if (!safeSend(user, chunk)) {
-                        user.replayTransfer = false;
-                        return;
-                    }
-                    offset = end;
+            if (offset < bytes.length) {
+                setTimeout(sendChunks, REPLAY_SEND_INTERVAL_MS);
+            } else {
+                user.replayTransfer = false;
+                if (user.unsavedLikeAt !== null && user.unsavedLikeAt <= createdAt) {
+                    user.unsavedLikeAt = null;
                 }
-
-                if (offset < bytes.length) {
-                    setTimeout(sendChunks, REPLAY_SEND_INTERVAL_MS);
-                } else {
-                    user.replayTransfer = false;
-                }
-            };
-            sendChunks();
-        }, 0);
+            }
+        };
+        sendChunks();
     }
 
     function clearPlayerCommands(_tick: number): ServerInput[] {
@@ -536,6 +546,14 @@ export function useLocalHost(
     }
 
     function changeGame(settings: HostGameSettings) {
+        const likers = [...dataConnections.current.values()].filter(
+            (user) => user.unsavedLikeAt !== null && !user.replayTransfer && user.connection.open,
+        );
+        const likedReplay = likers.length > 0 ? dogfight.engine.get_replay_file() : null;
+        const likedReplayAt = performance.now();
+        for (const user of dataConnections.current.values()) {
+            user.unsavedLikeAt = null;
+        }
         dogfight.engine.change_game(
             settings.level.data,
             settings.gameMode,
@@ -556,6 +574,11 @@ export function useLocalHost(
         broadcast(JSON.stringify(lobbyInfo()));
         setGameSettings(settings);
         refreshBots();
+        if (likedReplay) {
+            for (const user of likers) {
+                sendReplay(user, likedReplay, likedReplayAt, true);
+            }
+        }
     }
 
     function highlight() {

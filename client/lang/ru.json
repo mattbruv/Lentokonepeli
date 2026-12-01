@@ -63,6 +63,10 @@
     "defaultMessage": "Взлёт после посадки",
     "description": "Game rule: milliseconds a runway is blocked for takeoffs after a plane lands on it"
   },
+  "1gEF5C": {
+    "defaultMessage": "Сохранить повтор, который вам понравился?",
+    "description": "Title of the dialog offering a guest the replay of the previous game after the host changed the map"
+  },
   "1ms0hN": {
     "defaultMessage": "Игроки",
     "description": "Host menu tab listing connected players"
@@ -1027,6 +1031,10 @@
     "defaultMessage": "Важное здание {team, select, Centrals {Центральных держав} other {Союзников}} уничтожено.",
     "description": "Chat notice when a team's headquarters is destroyed"
   },
+  "hQIXOw": {
+    "defaultMessage": "Не сохранять",
+    "description": "Button that closes the dialog without saving the previous game's replay"
+  },
   "hfjqBq": {
     "defaultMessage": "Полёт",
     "description": "Heading for the group of flight related keybinds on the settings page"
@@ -1191,6 +1199,10 @@
     "defaultMessage": "Удалить пресет",
     "description": "Tooltip for the button that deletes the selected rule preset"
   },
+  "oOTkCN": {
+    "defaultMessage": "Сохранить файл повтора",
+    "description": "Button that saves the previous game's replay sent by the host"
+  },
   "oUrRwQ": {
     "defaultMessage": "Столкновения самолётов",
     "description": "Game rule: planes can crash into each other"
@@ -1326,6 +1338,10 @@
   "u0u7ge": {
     "defaultMessage": "Ошибка воспроизведения на {time}. Обычно это происходит, если повтор записан в другой версии игры.",
     "description": "Message shown when replay playback fails partway through"
+  },
+  "u76yi5": {
+    "defaultMessage": "Хост начал новую игру, поэтому повтор прошлой игры удалён. Вам понравился момент в ней, поэтому хост отправил вам копию перед удалением.",
+    "description": "Text in the dialog offering a guest the replay of the previous game they liked a moment in"
   },
   "uBGNVH": {
     "defaultMessage": "Разрешён",

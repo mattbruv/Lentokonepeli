@@ -107,6 +107,12 @@
       "value": "Start nach einer Landung"
     }
   ],
+  "1gEF5C": [
+    {
+      "type": 0,
+      "value": "Das Replay speichern, das dir gefallen hat?"
+    }
+  ],
   "1ms0hN": [
     {
       "type": 0,
@@ -1865,6 +1871,12 @@
       "value": " zerstört."
     }
   ],
+  "hQIXOw": [
+    {
+      "type": 0,
+      "value": "Verwerfen"
+    }
+  ],
   "hfjqBq": [
     {
       "type": 0,
@@ -2142,6 +2154,12 @@
       "value": "Vorlage löschen"
     }
   ],
+  "oOTkCN": [
+    {
+      "type": 0,
+      "value": "Replay-Datei speichern"
+    }
+  ],
   "oUrRwQ": [
     {
       "type": 0,
@@ -2352,6 +2370,12 @@
     {
       "type": 0,
       "value": " ist ein Wiedergabefehler aufgetreten. Das passiert meist, wenn ein Replay mit einer anderen Spielversion aufgenommen wurde."
+    }
+  ],
+  "u76yi5": [
+    {
+      "type": 0,
+      "value": "Der Host hat ein neues Spiel gestartet, daher ist das Replay des letzten Spiels weg. Dir hat ein Moment darin gefallen, deshalb hat dir der Host vorher eine Kopie geschickt."
     }
   ],
   "uBGNVH": [

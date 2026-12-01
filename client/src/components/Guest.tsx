@@ -51,6 +51,8 @@ function GuestSession({ gameCode, spectator = false, onRetry }: GuestProps & { o
         sendHighlight,
         requestReplay,
         replayDownload,
+        pushedReplay,
+        dismissPushedReplay,
         lobbyName,
         rules,
         spectating,
@@ -63,11 +65,18 @@ function GuestSession({ gameCode, spectator = false, onRetry }: GuestProps & { o
     const [acknowledgedRules, setAcknowledgedRules] = useState<string | null>(null);
     const showRulesWarning = rulesKey !== null && rulesKey !== acknowledgedRules && status.phase === "ready";
 
+    function saveReplayBytes(bytes: Uint8Array) {
+        const formattedDate = new Date().toISOString().split("T")[0];
+        saveAs(new Blob([bytes]), gameCode + "_" + formattedDate + ".lento");
+    }
+
     function downloadReplay() {
-        requestReplay((bytes) => {
-            const formattedDate = new Date().toISOString().split("T")[0];
-            saveAs(new Blob([bytes]), gameCode + "_" + formattedDate + ".lento");
-        });
+        requestReplay(saveReplayBytes);
+    }
+
+    function savePushedReplay() {
+        if (pushedReplay) saveReplayBytes(pushedReplay);
+        dismissPushedReplay();
     }
 
     function join() {
@@ -112,6 +121,43 @@ function GuestSession({ gameCode, spectator = false, onRetry }: GuestProps & { o
                             description="Button that closes the custom game rules warning"
                         />
                     </Button>
+                </Stack>
+            </Modal>
+            <Modal
+                opened={pushedReplay !== null && !showRulesWarning}
+                onClose={dismissPushedReplay}
+                centered
+                title={intl.formatMessage({
+                    defaultMessage: "Save the replay you liked?",
+                    description:
+                        "Title of the dialog offering a guest the replay of the previous game after the host changed the map",
+                })}
+            >
+                <Stack gap="md">
+                    <Text size="sm">
+                        <FormattedMessage
+                            defaultMessage="The host started a new game, so the replay of the last one is gone. You liked a moment in it, so the host sent you a copy before it was erased."
+                            description="Text in the dialog offering a guest the replay of the previous game they liked a moment in"
+                        />
+                    </Text>
+                    <Group gap="xs" justify="flex-end">
+                        <Button variant="default" onClick={dismissPushedReplay}>
+                            <FormattedMessage
+                                defaultMessage="Discard"
+                                description="Button that closes the dialog without saving the previous game's replay"
+                            />
+                        </Button>
+                        <Button
+                            color="grass"
+                            rightSection={<IconFileDownload stroke={2.4} />}
+                            onClick={savePushedReplay}
+                        >
+                            <FormattedMessage
+                                defaultMessage="Save Replay File"
+                                description="Button that saves the previous game's replay sent by the host"
+                            />
+                        </Button>
+                    </Group>
                 </Stack>
             </Modal>
             <GameStage

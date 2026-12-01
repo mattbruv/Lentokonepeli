@@ -83,6 +83,8 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
     const replayReceived = useRef(0);
     const replaySize = useRef(0);
     const replayComplete = useRef<((bytes: Uint8Array) => void) | null>(null);
+    const replayPushed = useRef(false);
+    const [pushedReplay, setPushedReplay] = useState<Uint8Array | null>(null);
     const replayCooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const clientCommandCallback = useRef<((command: PlayerCommand) => void) | null>(null);
@@ -258,6 +260,7 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
             replayChunks.current = [];
             replayReceived.current = 0;
             replaySize.current = message.data;
+            replayPushed.current = message.pushed === true && replayComplete.current === null;
             setReplayDownload({ phase: "downloading", progress: 0 });
         } else if (message.type === "ReplayChunk") {
             if (replayDownloadRef.current.phase !== "downloading") return;
@@ -279,9 +282,20 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
         }
         replayChunks.current = [];
 
+        if (replayPushed.current) {
+            replayPushed.current = false;
+            setPushedReplay(bytes);
+            if (replayDownloadRef.current.phase === "downloading") setReplayDownload({ phase: "idle" });
+            return;
+        }
+
         replayComplete.current?.(bytes);
         replayComplete.current = null;
         startReplayCooldown(REPLAY_COOLDOWN_MS);
+    }
+
+    function dismissPushedReplay() {
+        setPushedReplay(null);
     }
 
     function joinGame(roomId: string): void {
@@ -443,6 +457,8 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
         sendHighlight,
         requestReplay,
         replayDownload,
+        pushedReplay,
+        dismissPushedReplay,
         lobbyName,
         rules,
         status,

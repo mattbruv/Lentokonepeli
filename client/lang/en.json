@@ -63,6 +63,10 @@
     "defaultMessage": "Takeoff after a landing",
     "description": "Game rule: milliseconds a runway is blocked for takeoffs after a plane lands on it"
   },
+  "1gEF5C": {
+    "defaultMessage": "Save the replay you liked?",
+    "description": "Title of the dialog offering a guest the replay of the previous game after the host changed the map"
+  },
   "1ms0hN": {
     "defaultMessage": "Players",
     "description": "Host menu tab listing connected players"
@@ -1027,6 +1031,10 @@
     "defaultMessage": "{team, select, Centrals {Centrals} other {Allies}} important building destroyed.",
     "description": "Chat notice when a team's headquarters is destroyed"
   },
+  "hQIXOw": {
+    "defaultMessage": "Discard",
+    "description": "Button that closes the dialog without saving the previous game's replay"
+  },
   "hfjqBq": {
     "defaultMessage": "Flying",
     "description": "Heading for the group of flight related keybinds on the settings page"
@@ -1191,6 +1199,10 @@
     "defaultMessage": "Delete preset",
     "description": "Tooltip for the button that deletes the selected rule preset"
   },
+  "oOTkCN": {
+    "defaultMessage": "Save Replay File",
+    "description": "Button that saves the previous game's replay sent by the host"
+  },
   "oUrRwQ": {
     "defaultMessage": "Plane collisions",
     "description": "Game rule: planes can crash into each other"
@@ -1326,6 +1338,10 @@
   "u0u7ge": {
     "defaultMessage": "Playback hit an error at {time}. This usually happens when a replay was recorded with a different version of the game.",
     "description": "Message shown when replay playback fails partway through"
+  },
+  "u76yi5": {
+    "defaultMessage": "The host started a new game, so the replay of the last one is gone. You liked a moment in it, so the host sent you a copy before it was erased.",
+    "description": "Text in the dialog offering a guest the replay of the previous game they liked a moment in"
   },
   "uBGNVH": {
     "defaultMessage": "Allowed",

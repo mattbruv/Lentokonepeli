@@ -107,6 +107,12 @@
       "value": "Takeoff after a landing"
     }
   ],
+  "1gEF5C": [
+    {
+      "type": 0,
+      "value": "Save the replay you liked?"
+    }
+  ],
   "1ms0hN": [
     {
       "type": 0,
@@ -1853,6 +1859,12 @@
       "value": " important building destroyed."
     }
   ],
+  "hQIXOw": [
+    {
+      "type": 0,
+      "value": "Discard"
+    }
+  ],
   "hfjqBq": [
     {
       "type": 0,
@@ -2130,6 +2142,12 @@
       "value": "Delete preset"
     }
   ],
+  "oOTkCN": [
+    {
+      "type": 0,
+      "value": "Save Replay File"
+    }
+  ],
   "oUrRwQ": [
     {
       "type": 0,
@@ -2340,6 +2358,12 @@
     {
       "type": 0,
       "value": ". This usually happens when a replay was recorded with a different version of the game."
+    }
+  ],
+  "u76yi5": [
+    {
+      "type": 0,
+      "value": "The host started a new game, so the replay of the last one is gone. You liked a moment in it, so the host sent you a copy before it was erased."
     }
   ],
   "uBGNVH": [
