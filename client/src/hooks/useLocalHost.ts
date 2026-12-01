@@ -33,6 +33,7 @@ const GUEST_COMMANDS: ReadonlySet<PlayerCommand["type"]> = new Set([
     "PlayerChooseRunway",
     "PlayerKeyboard",
     "SendMessage",
+    "Highlight",
 ]);
 
 export type PingMessage = {
@@ -557,6 +558,10 @@ export function useLocalHost(
         refreshBots();
     }
 
+    function highlight() {
+        hostInput.current.push({ player_guid: HOST_GUID, command: { type: "Highlight" } });
+    }
+
     function endRound() {
         hostInput.current.push({ player_guid: HOST_GUID, command: { type: "EndRound" } });
     }
@@ -600,6 +605,7 @@ export function useLocalHost(
         roomCode,
         getReplayBinary,
         sendChatMessage,
+        highlight,
         bots,
         addBots,
         removeBots,

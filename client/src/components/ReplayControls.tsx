@@ -17,6 +17,7 @@ import {
     IconEye,
     IconGitCommit,
     IconMap,
+    IconStar,
     IconZoomIn,
     IconZoomOut,
 } from "@tabler/icons-react";
@@ -78,7 +79,10 @@ const EVENT_NAMES: Record<ReplayEventType["type"], string> = {
     Downed: "💢 Downed",
     DownedBy: "☠️ Downed By",
     ChatMessage: "💬 Chat",
+    Highlight: "⭐ Highlight",
 };
+
+const HIGHLIGHT_LEAD_TICKS = 100 * 10;
 
 export function ReplayControls({ summary, callbacks, events, players, info }: ReplayControlsProps) {
     const intl = useIntl();
@@ -102,6 +106,13 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
     const playerEvents: ReplayEvent[] = useMemo(() => {
         return events.filter((x) => x.player === info.spectating).filter((x) => viewEvents.includes(x.event.type));
     }, [info.spectating, events, viewEvents]);
+
+    const highlights: ReplayEvent[] = useMemo(() => events.filter((x) => x.event.type === "Highlight"), [events]);
+
+    function jumpToHighlight(event: ReplayEvent) {
+        callbacks.updateSpectating(event.player);
+        callbacks.playToTick(Math.max(0, event.tick - HIGHLIGHT_LEAD_TICKS));
+    }
 
     const eventText = useCallback(
         (event: ReplayEvent): string | null => {
@@ -181,7 +192,12 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
                     </Alert>
                 )}
             </div>
-            <ReplayTimer info={info} summary={summary} callbacks={callbacks} />
+            <ReplayTimer
+                info={info}
+                summary={summary}
+                callbacks={callbacks}
+                highlightTicks={highlights.map((x) => x.tick)}
+            />
             <SegmentedControl
                 fullWidth
                 value={`${info.speed}`}
@@ -324,6 +340,50 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
                 />
             </div>
             <hr className={classes.divider} />
+            {highlights.length > 0 && (
+                <div className={classes.highlights}>
+                    <div className={classes.sectionTitle}>
+                        <IconStar size={18} stroke={2.4} />
+                        {intl.formatMessage(
+                            {
+                                defaultMessage: "Highlights ({count})",
+                                description: "Title of the replay list of moments players marked as highlights",
+                            },
+                            { count: highlights.length },
+                        )}
+                    </div>
+                    <ScrollArea.Autosize mah={240} type="auto" offsetScrollbars>
+                        <ul className={classes.events}>
+                            {highlights.map((event, i) => (
+                                <li key={i} className={classes.event} data-past={event.tick < info.tick || undefined}>
+                                    <div className={classes.eventBody}>
+                                        <div className={classes.eventText}>⭐ {players[event.player] ?? "?"}</div>
+                                        <div className={classes.eventTime}>{ticksToHHMMSS(event.tick)}</div>
+                                    </div>
+                                    <Tooltip
+                                        label={intl.formatMessage({
+                                            defaultMessage: "Watch from 10 seconds before this highlight",
+                                            description:
+                                                "Tooltip for the replay button that jumps to a highlight from the player's view",
+                                        })}
+                                        position="left"
+                                    >
+                                        <ActionIcon
+                                            variant="light"
+                                            color="yellow"
+                                            size="md"
+                                            onClick={() => jumpToHighlight(event)}
+                                            aria-label={ticksToHHMMSS(event.tick)}
+                                        >
+                                            <IconEye size={16} stroke={2.4} />
+                                        </ActionIcon>
+                                    </Tooltip>
+                                </li>
+                            ))}
+                        </ul>
+                    </ScrollArea.Autosize>
+                </div>
+            )}
             <Select
                 label="Spectating Player"
                 placeholder="Pick a player..."

@@ -217,6 +217,11 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
         }
     }
 
+    function sendHighlight() {
+        if (statusRef.current.phase !== "ready") return;
+        clientCommandCallback.current?.({ type: "Highlight" });
+    }
+
     function setReplayDownload(next: ReplayDownload) {
         replayDownloadRef.current = next;
         setReplayDownloadState(next);
@@ -435,6 +440,7 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
         joinGame,
         initialize,
         sendChatMessage,
+        sendHighlight,
         requestReplay,
         replayDownload,
         lobbyName,

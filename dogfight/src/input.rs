@@ -39,6 +39,7 @@ pub enum PlayerCommand {
     SetPing(u16),
     AddBot(AddPlayerData),
     EndRound,
+    Highlight,
 }
 
 pub fn game_input_from_string(input: String) -> Vec<ServerInput> {
@@ -265,6 +266,7 @@ impl World {
                 PlayerCommand::EndRound => {
                     self.force_end_round();
                 }
+                PlayerCommand::Highlight => {}
                 PlayerCommand::SetPing(ping) => {
                     if let Some((_, player)) = self.get_player_from_guid_mut(&guid) {
                         player.set_ping(ping);

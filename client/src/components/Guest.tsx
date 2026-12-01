@@ -1,4 +1,4 @@
-import { Alert, Button, Modal, Select, Stack, Text } from "@mantine/core";
+import { Alert, Button, Group, Modal, Select, Stack, Text } from "@mantine/core";
 import { IconAdjustments, IconEye, IconFileDownload } from "@tabler/icons-react";
 import saveAs from "file-saver";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -10,6 +10,7 @@ import { isDefaultRules } from "../rules";
 import { ConnectionOverlay } from "./ConnectionOverlay";
 import { RuleChangesList } from "./RulesEditor";
 import { Game } from "./Game";
+import { HighlightButton } from "./HighlightButton";
 import { GameStage } from "./GameStage";
 import { RoomCode } from "./RoomCode";
 import { Panel } from "./ui/Panel";
@@ -47,6 +48,7 @@ function GuestSession({ gameCode, spectator = false, onRetry }: GuestProps & { o
         playerGuid,
         messages,
         sendChatMessage,
+        sendHighlight,
         requestReplay,
         replayDownload,
         lobbyName,
@@ -171,15 +173,20 @@ function GuestSession({ gameCode, spectator = false, onRetry }: GuestProps & { o
                                         )}
                                 />
                             )}
-                            <Button
-                                onClick={downloadReplay}
-                                disabled={status.phase !== "ready" || replayDownload.phase !== "idle"}
-                                color="grass"
-                                fullWidth
-                                rightSection={<IconFileDownload stroke={2.4} />}
-                            >
-                                <ReplayButtonLabel download={replayDownload} />
-                            </Button>
+                            <Group gap="xs" wrap="nowrap">
+                                <Button
+                                    onClick={downloadReplay}
+                                    disabled={status.phase !== "ready" || replayDownload.phase !== "idle"}
+                                    color="grass"
+                                    className={classes.grow}
+                                    rightSection={<IconFileDownload stroke={2.4} />}
+                                >
+                                    <ReplayButtonLabel download={replayDownload} />
+                                </Button>
+                                {!spectator && (
+                                    <HighlightButton onHighlight={sendHighlight} disabled={status.phase !== "ready"} />
+                                )}
+                            </Group>
                         </Stack>
                     </Panel>
                 }

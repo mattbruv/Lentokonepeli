@@ -1,4 +1,4 @@
-import { Button, Stack } from "@mantine/core";
+import { Button, Group, Stack } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconFileDownload, IconSettings } from "@tabler/icons-react";
 import saveAs from "file-saver";
@@ -11,6 +11,7 @@ import { InitialBots, useLocalHost } from "../hooks/useLocalHost";
 import { Game } from "./Game";
 import { GameSettings } from "./GameSettingsFields";
 import { GameStage } from "./GameStage";
+import { HighlightButton } from "./HighlightButton";
 import { HostMenu } from "./HostMenu";
 import classes from "./HostMenu.module.css";
 import { RoomCode } from "./RoomCode";
@@ -120,17 +121,20 @@ export function Host({ settings, recordGame, lobbyName, initialBots }: HostProps
                         <Stack gap="lg">
                             {host.lobbyName && <div className={classes.lobbyName}>{host.lobbyName}</div>}
                             <RoomCode code={host.roomCode} />
-                            <Button
-                                onClick={saveReplay}
-                                color="grass"
-                                fullWidth
-                                rightSection={<IconFileDownload stroke={2.4} />}
-                            >
-                                <FormattedMessage
-                                    defaultMessage={"Save Replay File"}
-                                    description={"Button text for button which saves replay file"}
-                                />
-                            </Button>
+                            <Group gap="xs" wrap="nowrap">
+                                <Button
+                                    onClick={saveReplay}
+                                    color="grass"
+                                    className={classes.grow}
+                                    rightSection={<IconFileDownload stroke={2.4} />}
+                                >
+                                    <FormattedMessage
+                                        defaultMessage={"Save Replay File"}
+                                        description={"Button text for button which saves replay file"}
+                                    />
+                                </Button>
+                                <HighlightButton onHighlight={host.highlight} />
+                            </Group>
                             <Button
                                 onClick={menu.open}
                                 color="copper"

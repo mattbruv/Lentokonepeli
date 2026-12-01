@@ -504,6 +504,9 @@ impl NetworkedBytes for PlayerCommand {
             PlayerCommand::EndRound => {
                 bytes.push(8);
             }
+            PlayerCommand::Highlight => {
+                bytes.push(9);
+            }
         };
 
         bytes
@@ -556,6 +559,7 @@ impl NetworkedBytes for PlayerCommand {
                 PlayerCommand::AddBot(player_data)
             }
             8 => PlayerCommand::EndRound,
+            9 => PlayerCommand::Highlight,
             _ => return None,
         };
 

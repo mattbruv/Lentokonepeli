@@ -103,6 +103,10 @@
     "defaultMessage": "Kiitoradan vahinko",
     "description": "Rules editor damage field, shown under its damage source: damage a bullet does to a runway, before scaling by bullet speed"
   },
+  "4vNq1+": {
+    "defaultMessage": "Highlight this moment. It gets marked in the replay file so anyone watching the replay can jump straight to it. You can add one highlight every 10 seconds.",
+    "description": "Tooltip explaining the button that marks the current moment as a highlight in the replay"
+  },
   "5BEOU3": {
     "defaultMessage": "Tallenna",
     "description": "Button that saves the current game rules as a named preset"
@@ -195,6 +199,10 @@
     "defaultMessage": "{label}: {value} (normaalisti {original})",
     "description": "One changed game rule, showing its new value and the original game's value"
   },
+  "9Ggpza": {
+    "defaultMessage": "Highlighted! You can add another highlight in {seconds}s.",
+    "description": "Tooltip on the highlight button while it is on cooldown after marking a highlight"
+  },
   "9aUWlD": {
     "defaultMessage": "Lentäjän pistooli",
     "description": "Game rule: pilots on foot can shoot"
@@ -274,6 +282,10 @@
   "CKHrD1": {
     "defaultMessage": "Omien ampuminen",
     "description": "Game rule: players can damage their own team's players and buildings"
+  },
+  "CaPj1C": {
+    "defaultMessage": "Watch from 10 seconds before this highlight",
+    "description": "Tooltip for the replay button that jumps to a highlight from the player's view"
   },
   "CpTJ9C": {
     "defaultMessage": "End round",
@@ -370,6 +382,10 @@
   "HwZrIq": {
     "defaultMessage": "Törmäysvahinko",
     "description": "Rules editor damage field, shown under its damage source: damage each plane takes when two planes collide"
+  },
+  "I8tJic": {
+    "defaultMessage": "Highlights ({count})",
+    "description": "Title of the replay list of moments players marked as highlights"
   },
   "INGml3": {
     "defaultMessage": "Syötä 4 merkkiä sisältävä pelikoodi...",
@@ -1094,6 +1110,10 @@
   "lczFRl": {
     "defaultMessage": "Luotien vahinko päämajaan",
     "description": "Changed game rule in the list shown to players: damage a bullet does to a headquarters, before scaling by bullet speed"
+  },
+  "lkCKfr": {
+    "defaultMessage": "Highlight this moment",
+    "description": "Accessible label for the button that marks a highlight in the replay"
   },
   "lyNeuJ": {
     "defaultMessage": "Cancel",

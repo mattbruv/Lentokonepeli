@@ -1,5 +1,5 @@
 use crate::rules::GameRules;
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use crate::{
     entities::{
@@ -31,6 +31,7 @@ use crate::{
 pub const DIRECTIONS: i32 = 256;
 pub const RESOLUTION: i32 = 100;
 pub const LEVEL_BORDER_X: i16 = 20_000;
+pub const HIGHLIGHT_COOLDOWN_TICKS: u32 = 900;
 
 pub struct World {
     game_tick: u32,
@@ -60,6 +61,7 @@ pub struct World {
     pub(crate) round_ticks: u32,
     pub(crate) round_over_ticks: u32,
     pub(crate) game_mode: GameMode,
+    last_highlight_ticks: BTreeMap<PlayerGuid, u32>,
 }
 
 impl World {
@@ -92,6 +94,7 @@ impl World {
             round_ticks: 0,
             round_over_ticks: 0,
             game_mode: GameMode::Normal,
+            last_highlight_ticks: BTreeMap::new(),
         };
 
         world
@@ -167,6 +170,8 @@ impl World {
             self.init_debug();
         }
 
+        let input = self.filter_highlights(input);
+
         // add input to replay file
         self.add_replay_input(self.game_tick, &input);
 
@@ -195,6 +200,30 @@ impl World {
         self.tick_round();
 
         self.recycle_freed_ids();
+    }
+
+    fn filter_highlights(&mut self, input: Vec<ServerInput>) -> Vec<ServerInput> {
+        let tick = self.game_tick;
+        input
+            .into_iter()
+            .filter(|entry| {
+                if !matches!(entry.command, PlayerCommand::Highlight) {
+                    return true;
+                }
+                if self.get_player_from_guid(&entry.player_guid).is_none() {
+                    return false;
+                }
+                let ready = self
+                    .last_highlight_ticks
+                    .get(&entry.player_guid)
+                    .map_or(true, |last| tick - last >= HIGHLIGHT_COOLDOWN_TICKS);
+                if ready {
+                    self.last_highlight_ticks
+                        .insert(entry.player_guid.clone(), tick);
+                }
+                ready
+            })
+            .collect()
     }
 
     fn recycle_freed_ids(&mut self) {

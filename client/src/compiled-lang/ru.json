@@ -171,6 +171,12 @@
       "value": "Урон взлётной полосе"
     }
   ],
+  "4vNq1+": [
+    {
+      "type": 0,
+      "value": "Highlight this moment. It gets marked in the replay file so anyone watching the replay can jump straight to it. You can add one highlight every 10 seconds."
+    }
+  ],
   "5BEOU3": [
     {
       "type": 0,
@@ -329,6 +335,20 @@
       "value": ")"
     }
   ],
+  "9Ggpza": [
+    {
+      "type": 0,
+      "value": "Highlighted! You can add another highlight in "
+    },
+    {
+      "type": 1,
+      "value": "seconds"
+    },
+    {
+      "type": 0,
+      "value": "s."
+    }
+  ],
   "9aUWlD": [
     {
       "type": 0,
@@ -481,6 +501,12 @@
     {
       "type": 0,
       "value": "Огонь по своим"
+    }
+  ],
+  "CaPj1C": [
+    {
+      "type": 0,
+      "value": "Watch from 10 seconds before this highlight"
     }
   ],
   "CpTJ9C": [
@@ -681,6 +707,20 @@
     {
       "type": 0,
       "value": "Урон от столкновения"
+    }
+  ],
+  "I8tJic": [
+    {
+      "type": 0,
+      "value": "Highlights ("
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": ")"
     }
   ],
   "INGml3": [
@@ -1903,6 +1943,12 @@
     {
       "type": 0,
       "value": "Урон штабу от пуль"
+    }
+  ],
+  "lkCKfr": [
+    {
+      "type": 0,
+      "value": "Highlight this moment"
     }
   ],
   "lyNeuJ": [

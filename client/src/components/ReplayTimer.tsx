@@ -23,9 +23,10 @@ type ReplayTimerProps = {
     info: ReplayInfo;
     callbacks: ReplayCallbacks;
     summary: ReplaySummary;
+    highlightTicks: number[];
 };
 
-export function ReplayTimer({ info, callbacks, summary }: ReplayTimerProps) {
+export function ReplayTimer({ info, callbacks, summary, highlightTicks }: ReplayTimerProps) {
     const [scrubTick, setScrubTick] = useState(info.tick);
     const [isScrubbing, setIsScrubbing] = useState(false);
 
@@ -74,6 +75,7 @@ export function ReplayTimer({ info, callbacks, summary }: ReplayTimerProps) {
                 min={0}
                 max={summary.total_ticks}
                 step={1}
+                marks={highlightTicks.map((value) => ({ value }))}
                 onChange={setScrubTick}
                 label={(e) => ticksToHHMMSS(e)}
                 onChangeEnd={(value) => {

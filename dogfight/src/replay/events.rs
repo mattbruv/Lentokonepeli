@@ -36,6 +36,7 @@ pub enum ReplayEventType {
     AbandonedPlane,
     Downed(PlayerGuid),
     DownedBy(PlayerGuid),
+    Highlight,
 }
 
 #[derive(Serialize, Debug, Clone, TS)]
@@ -138,7 +139,9 @@ fn summarize_replay(replay_file: ReplayFile) -> ReplaySummary {
     world.set_rules(replay_file.rules);
 
     // simulates the entire game and returns all events
-    let events = world.simulate_until(&replay_file, None, true);
+    let mut events = world.simulate_until(&replay_file, None, true);
+    events.extend(highlight_events(&replay_file));
+    events.sort_by_key(|e| e.tick);
 
     ReplaySummary {
         build_version: replay_file.build_version.clone(),
@@ -170,5 +173,115 @@ fn summarize_replay(replay_file: ReplayFile) -> ReplaySummary {
             })
             .collect(),
         events: events,
+    }
+}
+
+fn highlight_events(replay_file: &ReplayFile) -> Vec<ReplayEvent> {
+    replay_file
+        .ticks
+        .iter()
+        .flat_map(|(tick, commands)| {
+            commands
+                .iter()
+                .filter(|c| matches!(c.command, PlayerCommand::Highlight))
+                .filter_map(|c| {
+                    replay_file
+                        .player_guids
+                        .iter()
+                        .find(|(_, index)| **index == c.player_guid_index)
+                        .map(|(guid, _)| ReplayEvent {
+                            tick: *tick,
+                            player: guid.clone(),
+                            event: ReplayEventType::Highlight,
+                        })
+                })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        input::{AddPlayerData, ServerInput},
+        world::HIGHLIGHT_COOLDOWN_TICKS,
+    };
+
+    const LEVEL: &str = r#"classic
+layer1=...H.....H.....H.....H.....H.....H.....H.....H...
+layer2=...R.........................................l...
+layer3=........R...............................l........
+layer4=...F....T...............................t....f...
+layer5=\<#############################################>/
+designer=polofel"#;
+
+    fn input(guid: &str, command: PlayerCommand) -> ServerInput {
+        ServerInput {
+            player_guid: PlayerGuid::from(guid),
+            command,
+        }
+    }
+
+    fn add(guid: &str) -> ServerInput {
+        input(
+            guid,
+            PlayerCommand::AddPlayer(AddPlayerData {
+                guid: PlayerGuid::from(guid),
+                name: guid.to_string(),
+                clan: None,
+            }),
+        )
+    }
+
+    #[test]
+    fn highlights_respect_cooldown_and_appear_in_summary() {
+        let mut world = World::new();
+        world.load_level(LEVEL);
+        world.tick(vec![add("a"), add("b")]);
+
+        let mut highlight_ticks = vec![];
+        let total = HIGHLIGHT_COOLDOWN_TICKS * 2 + 50;
+        for _ in 0..total {
+            let next = world.get_tick() + 1;
+            world.tick(vec![
+                input("a", PlayerCommand::Highlight),
+                input("ghost", PlayerCommand::Highlight),
+            ]);
+            if (next - 2) % HIGHLIGHT_COOLDOWN_TICKS == 0 {
+                highlight_ticks.push(next);
+            }
+        }
+        world.tick(vec![input("b", PlayerCommand::Highlight)]);
+        let b_tick = world.get_tick();
+
+        let summary: serde_json::Value =
+            serde_json::from_str(&get_replay_summary(world.get_replay_file_bytes())).unwrap();
+        let highlights: Vec<(u64, String)> = summary["events"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["event"]["type"] == "Highlight")
+            .map(|e| {
+                (
+                    e["tick"].as_u64().unwrap(),
+                    e["player"].as_str().unwrap().to_string(),
+                )
+            })
+            .collect();
+
+        let mut expected: Vec<(u64, String)> = highlight_ticks
+            .iter()
+            .map(|t| (*t as u64, "a".to_string()))
+            .collect();
+        expected.push((b_tick as u64, "b".to_string()));
+        assert_eq!(highlights, expected);
+    }
+
+    #[test]
+    fn highlight_command_round_trips() {
+        let bytes = PlayerCommand::Highlight.to_bytes();
+        let (rest, command) = PlayerCommand::from_bytes(&bytes).unwrap();
+        assert!(rest.is_empty());
+        assert!(matches!(command, PlayerCommand::Highlight));
     }
 }
