@@ -135,6 +135,10 @@
     "defaultMessage": "Bailing out",
     "description": "Game rule: pilots can jump out of their plane"
   },
+  "6svFo2": {
+    "defaultMessage": "Couldn't open a direct connection to the host. A firewall, VPN, or strict network may be blocking it.",
+    "description": "Error shown when the WebRTC/ICE peer-to-peer connection to the host fails"
+  },
   "6zMC33": {
     "defaultMessage": "The host removed you from the game.",
     "description": "Message shown when the host removes this player from the game"
@@ -1246,6 +1250,10 @@
   "sW9neH": {
     "defaultMessage": "(Suicide penalty)",
     "description": "Shown below the respawn countdown when the wait is longer because of a suicide"
+  },
+  "sfJwa+": {
+    "defaultMessage": "Error details",
+    "description": "Expandable section showing the technical reason a connection failed"
   },
   "spHMLv": {
     "defaultMessage": "Runway damage from bullets",

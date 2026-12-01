@@ -55,3 +55,30 @@
         border-color: transparent;
     }
 }
+
+.detail {
+    margin-top: 12px;
+    text-align: left;
+    font-size: 0.8rem;
+
+    & summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--lk-text-dim);
+    }
+
+    & pre {
+        margin: 6px 0 0;
+        padding: 8px 10px;
+        max-height: 160px;
+        overflow: auto;
+        border: 2px solid var(--lk-paper-line);
+        border-radius: 8px;
+        background: var(--lk-field);
+        color: var(--lk-text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        white-space: pre-wrap;
+        word-break: break-word;
+        user-select: text;
+    }
+}

@@ -74,6 +74,15 @@ function FailureMessage({ reason, gameCode }: { reason: ConnectionFailure; gameC
                     description={"Error shown when the browser does not support WebRTC"}
                 />
             );
+        case "ice":
+            return (
+                <FormattedMessage
+                    defaultMessage={
+                        "Couldn't open a direct connection to the host. A firewall, VPN, or strict network may be blocking it."
+                    }
+                    description={"Error shown when the WebRTC/ICE peer-to-peer connection to the host fails"}
+                />
+            );
         case "unknown":
             return (
                 <FormattedMessage
@@ -121,6 +130,17 @@ export function ConnectionOverlay({ status, gameCode, onRetry, onLeave }: Connec
                 }
             >
                 <FailureMessage reason={status.reason} gameCode={gameCode} />
+                {status.detail && (
+                    <details className={classes.detail}>
+                        <summary>
+                            <FormattedMessage
+                                defaultMessage={"Error details"}
+                                description={"Expandable section showing the technical reason a connection failed"}
+                            />
+                        </summary>
+                        <pre>{status.detail}</pre>
+                    </details>
+                )}
             </StatusCard>
         );
     } else if (status.phase === "kicked") {

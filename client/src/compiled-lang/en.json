@@ -215,6 +215,12 @@
       "value": "Bailing out"
     }
   ],
+  "6svFo2": [
+    {
+      "type": 0,
+      "value": "Couldn't open a direct connection to the host. A firewall, VPN, or strict network may be blocking it."
+    }
+  ],
   "6zMC33": [
     {
       "type": 0,
@@ -2128,6 +2134,12 @@
     {
       "type": 0,
       "value": "(Suicide penalty)"
+    }
+  ],
+  "sfJwa+": [
+    {
+      "type": 0,
+      "value": "Error details"
     }
   ],
   "spHMLv": [

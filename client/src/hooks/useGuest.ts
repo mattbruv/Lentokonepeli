@@ -21,14 +21,14 @@ import {
     SpectatorMetadata,
 } from "./useLocalHost";
 
-export type ConnectionFailure = "not-found" | "server" | "timeout" | "unsupported" | "unknown";
+export type ConnectionFailure = "not-found" | "server" | "timeout" | "unsupported" | "ice" | "unknown";
 
 export type GuestStatus =
     | { phase: "server" }
     | { phase: "host" }
     | { phase: "syncing" }
     | { phase: "ready" }
-    | { phase: "failed"; reason: ConnectionFailure }
+    | { phase: "failed"; reason: ConnectionFailure; detail: string | null }
     | { phase: "disconnected" }
     | { phase: "kicked" };
 
@@ -53,6 +53,14 @@ function failureFromPeerError(type: string): ConnectionFailure {
     return "unknown";
 }
 
+function describeError(err: unknown): string {
+    if (err instanceof Error) {
+        const type = (err as { type?: unknown }).type;
+        return typeof type === "string" && type ? `${type}: ${err.message}` : err.message || err.name;
+    }
+    return String(err);
+}
+
 export function useGuest(myName: string, clan: string, spectator: boolean) {
     const peer = useRef<Peer | null>(null);
     const connection = useRef<DataConnection | null>(null);
@@ -66,6 +74,8 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
     const [rules, setRules] = useState<GameRules | null>(null);
     const [spectating, setSpectatingState] = useState<string | null>(null);
     const preferredSpectating = useRef<string | null>(null);
+    const iceState = useRef<RTCIceConnectionState | null>(null);
+    const iceErrors = useRef<Set<string>>(new Set());
 
     const [replayDownload, setReplayDownloadState] = useState<ReplayDownload>({ phase: "idle" });
     const replayDownloadRef = useRef<ReplayDownload>(replayDownload);
@@ -130,12 +140,32 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
         }
     }
 
-    function fail(reason: ConnectionFailure) {
+    function connectionDetail(error?: string): string | null {
+        const lines: string[] = [];
+        if (error) lines.push(error);
+        if (iceState.current) lines.push(`ICE state: ${iceState.current}`);
+        lines.push(...iceErrors.current);
+        return lines.length ? lines.join("\n") : null;
+    }
+
+    function fail(reason: ConnectionFailure, error?: string) {
         if (statusRef.current.phase === "ready") {
             setStatus({ phase: "disconnected" });
         } else {
-            setStatus({ phase: "failed", reason });
+            setStatus({ phase: "failed", reason, detail: connectionDetail(error) });
         }
+    }
+
+    function watchIce(pc: RTCPeerConnection | undefined) {
+        if (!pc) return;
+        pc.addEventListener("iceconnectionstatechange", () => {
+            iceState.current = pc.iceConnectionState;
+        });
+        pc.addEventListener("icecandidateerror", (event) => {
+            const e = event as RTCPeerConnectionIceErrorEvent;
+            const parts = [e.url, e.errorCode ? `${e.errorCode}` : "", e.errorText].filter(Boolean);
+            if (parts.length) iceErrors.current.add(`ICE candidate error: ${parts.join(" ")}`);
+        });
     }
 
     function becomeReady() {
@@ -254,11 +284,13 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
 
         setStatus({ phase: "server" }, SERVER_TIMEOUT_MS);
 
+        iceState.current = null;
+        iceErrors.current = new Set();
         peer.current = new Peer();
 
-        peer.current.on("error", (err: { type: string }) => {
+        peer.current.on("error", (err) => {
             console.error("Guest peer error:", err);
-            fail(failureFromPeerError(err.type));
+            fail(failureFromPeerError(err.type), describeError(err));
         });
 
         peer.current.on("open", (x) => {
@@ -268,6 +300,7 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
             const metadata: SpectatorMetadata | undefined = spectator ? { spectator: true, name: myName } : undefined;
             const conn = peer.current!.connect(PeerJSPath(roomId), { metadata });
             connection.current = conn;
+            watchIce(conn.peerConnection);
 
             let receivedState = false;
             let receivedGuid = false;
@@ -279,11 +312,11 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
 
             conn.on("error", (err) => {
                 console.error("Guest connection error:", err);
-                fail("unknown");
+                fail(err.type === "negotiation-failed" ? "ice" : "unknown", describeError(err));
             });
 
             conn.on("close", () => {
-                fail("unknown");
+                fail(iceState.current === "failed" ? "ice" : "unknown", "Connection closed");
             });
 
             conn.on("open", () => {
