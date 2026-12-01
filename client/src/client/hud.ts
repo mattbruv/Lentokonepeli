@@ -81,6 +81,7 @@ export class GameHUD {
     public radar: Radar;
     private previousStats: Stats;
     private soundsCheckbox?: PanelCheckbox;
+    private soundsChecked = true;
     private gfxCheckbox?: PanelCheckbox;
 
     constructor() {
@@ -137,7 +138,11 @@ export class GameHUD {
             exitButton.on("pointertap", () => callbacks.onExit());
             this.container.addChild(exitButton);
 
-            this.soundsCheckbox = new PanelCheckbox(labels.sounds, 650, 80, callbacks.onToggleSounds);
+            this.soundsCheckbox = new PanelCheckbox(labels.sounds, 650, 80, (checked) => {
+                this.soundsChecked = checked;
+                callbacks.onToggleSounds(checked);
+            });
+            this.soundsCheckbox.setChecked(this.soundsChecked);
             this.gfxCheckbox = new PanelCheckbox(labels.gfx, 650, 40, callbacks.onToggleGfx);
             this.container.addChild(this.soundsCheckbox.container);
             this.container.addChild(this.gfxCheckbox.container);
@@ -206,6 +211,7 @@ export class GameHUD {
     }
 
     public setSoundsChecked(checked: boolean) {
+        this.soundsChecked = checked;
         this.soundsCheckbox?.setChecked(checked);
     }
 

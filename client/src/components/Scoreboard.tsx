@@ -30,7 +30,7 @@ function getFlag(team?: Team | null) {
 
 function getTeamClass(myTeam: Team | null, theirs: Team | null | undefined): "noteam" | "friendly" | "enemy" {
     if (!theirs) return "noteam";
-    if (theirs === myTeam) return "friendly";
+    if (theirs === (myTeam ?? "Allies")) return "friendly";
     return "enemy";
 }
 
