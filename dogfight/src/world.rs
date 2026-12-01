@@ -31,7 +31,7 @@ use crate::{
 pub const DIRECTIONS: i32 = 256;
 pub const RESOLUTION: i32 = 100;
 pub const LEVEL_BORDER_X: i16 = 20_000;
-pub const HIGHLIGHT_COOLDOWN_TICKS: u32 = 900;
+pub const HIGHLIGHT_COOLDOWN_TICKS: u32 = 1_400;
 
 pub struct World {
     game_tick: u32,

@@ -10,7 +10,7 @@ import { isDefaultRules } from "../rules";
 import { ConnectionOverlay } from "./ConnectionOverlay";
 import { RuleChangesList } from "./RulesEditor";
 import { Game } from "./Game";
-import { HighlightButton } from "./HighlightButton";
+import { LikeButton } from "./LikeButton";
 import { GameStage } from "./GameStage";
 import { RoomCode } from "./RoomCode";
 import { Panel } from "./ui/Panel";
@@ -184,7 +184,7 @@ function GuestSession({ gameCode, spectator = false, onRetry }: GuestProps & { o
                                     <ReplayButtonLabel download={replayDownload} />
                                 </Button>
                                 {!spectator && (
-                                    <HighlightButton onHighlight={sendHighlight} disabled={status.phase !== "ready"} />
+                                    <LikeButton onLike={sendHighlight} disabled={status.phase !== "ready"} />
                                 )}
                             </Group>
                         </Stack>

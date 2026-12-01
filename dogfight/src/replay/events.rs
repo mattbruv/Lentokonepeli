@@ -254,6 +254,17 @@ designer=polofel"#;
         world.tick(vec![input("b", PlayerCommand::Highlight)]);
         let b_tick = world.get_tick();
 
+        let liked: Vec<String> = world
+            .flush_changed_state()
+            .into_iter()
+            .filter_map(|o| match o {
+                ServerOutput::Highlight(name) => Some(name),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(liked.len(), highlight_ticks.len() + 1);
+        assert!(liked.iter().all(|n| n == "a" || n == "b"));
+
         let summary: serde_json::Value =
             serde_json::from_str(&get_replay_summary(world.get_replay_file_bytes())).unwrap();
         let highlights: Vec<(u64, String)> = summary["events"]

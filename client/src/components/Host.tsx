@@ -11,7 +11,7 @@ import { InitialBots, useLocalHost } from "../hooks/useLocalHost";
 import { Game } from "./Game";
 import { GameSettings } from "./GameSettingsFields";
 import { GameStage } from "./GameStage";
-import { HighlightButton } from "./HighlightButton";
+import { LikeButton } from "./LikeButton";
 import { HostMenu } from "./HostMenu";
 import classes from "./HostMenu.module.css";
 import { RoomCode } from "./RoomCode";
@@ -133,7 +133,7 @@ export function Host({ settings, recordGame, lobbyName, initialBots }: HostProps
                                         description={"Button text for button which saves replay file"}
                                     />
                                 </Button>
-                                <HighlightButton onHighlight={host.highlight} />
+                                <LikeButton onLike={host.highlight} />
                             </Group>
                             <Button
                                 onClick={menu.open}

@@ -58,6 +58,7 @@ export type GameClientCallbacks = {
     keyChange: (keyboard: PlayerKeyboard) => void;
     onPlayerChange: (playerData: PlayerProperties[]) => void;
     onMessage: (message: ChatMessage) => void;
+    onLike: (name: string) => void;
     onWorldStateChange: (state: WorldState | null) => void;
     onExit: () => void;
     onToggleSounds: (enabled: boolean) => void;
@@ -566,6 +567,10 @@ export class DogfightClient {
                 case "RunwayDestroyed": {
                     const message = this.intl?.formatMessage(GAME_INTL.runway_destroyed, { team: event.data });
                     if (message) this.pushNotice(message, event.data);
+                    break;
+                }
+                case "Highlight": {
+                    this.callbacks?.onLike(event.data);
                     break;
                 }
                 case "HeadquartersDestroyed": {

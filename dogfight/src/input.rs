@@ -266,7 +266,11 @@ impl World {
                 PlayerCommand::EndRound => {
                     self.force_end_round();
                 }
-                PlayerCommand::Highlight => {}
+                PlayerCommand::Highlight => {
+                    if let Some((_, player)) = self.get_player_from_guid(&guid) {
+                        game_output.push(ServerOutput::Highlight(player.get_full_name()));
+                    }
+                }
                 PlayerCommand::SetPing(ping) => {
                     if let Some((_, player)) = self.get_player_from_guid_mut(&guid) {
                         player.set_ping(ping);

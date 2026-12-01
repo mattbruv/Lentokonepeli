@@ -1,16 +1,16 @@
 import { ActionIcon, Tooltip } from "@mantine/core";
-import { IconStar } from "@tabler/icons-react";
+import { IconHeartFilled } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
-export const HIGHLIGHT_COOLDOWN_MS = 10000;
+export const LIKE_COOLDOWN_MS = 15000;
 
-type HighlightButtonProps = {
-    onHighlight: () => void;
+type LikeButtonProps = {
+    onLike: () => void;
     disabled?: boolean;
 };
 
-export function HighlightButton({ onHighlight, disabled = false }: HighlightButtonProps) {
+export function LikeButton({ onLike, disabled = false }: LikeButtonProps) {
     const intl = useIntl();
     const [readyAt, setReadyAt] = useState(0);
     const [now, setNow] = useState(Date.now());
@@ -23,12 +23,12 @@ export function HighlightButton({ onHighlight, disabled = false }: HighlightButt
         return () => clearInterval(interval);
     }, [coolingDown]);
 
-    function highlight() {
+    function like() {
         if (disabled || Date.now() < readyAt) return;
-        onHighlight();
+        onLike();
         const time = Date.now();
         setNow(time);
-        setReadyAt(time + HIGHLIGHT_COOLDOWN_MS);
+        setReadyAt(time + LIKE_COOLDOWN_MS);
     }
 
     const seconds = Math.max(1, Math.ceil((readyAt - now) / 1000));
@@ -36,32 +36,31 @@ export function HighlightButton({ onHighlight, disabled = false }: HighlightButt
     const label = coolingDown
         ? intl.formatMessage(
               {
-                  defaultMessage: "Highlighted! You can add another highlight in {seconds}s.",
-                  description: "Tooltip on the highlight button while it is on cooldown after marking a highlight",
+                  defaultMessage: "Liked! You can like another moment in {seconds}s.",
+                  description: "Tooltip on the like button while it is on cooldown after liking a moment",
               },
               { seconds },
           )
         : intl.formatMessage({
-              defaultMessage:
-                  "Highlight this moment. It gets marked in the replay file so anyone watching the replay can jump straight to it. You can add one highlight every 10 seconds.",
-              description: "Tooltip explaining the button that marks the current moment as a highlight in the replay",
+              defaultMessage: "Like this moment to mark it as a highlight in the replay file.",
+              description: "Tooltip explaining the like button that marks the current moment in chat and in the replay",
           });
 
     return (
         <Tooltip label={label} multiline w={260} position="bottom" withArrow openDelay={150}>
             <ActionIcon
                 size={36}
-                color="yellow"
+                color="cherry"
                 variant={coolingDown ? "light" : "filled"}
-                onClick={highlight}
+                onClick={like}
                 disabled={disabled}
                 data-disabled={coolingDown || undefined}
                 aria-label={intl.formatMessage({
-                    defaultMessage: "Highlight this moment",
-                    description: "Accessible label for the button that marks a highlight in the replay",
+                    defaultMessage: "Like this moment",
+                    description: "Accessible label for the like button that marks the current moment in the replay",
                 })}
             >
-                {coolingDown ? <strong>{seconds}</strong> : <IconStar size={20} stroke={2.4} />}
+                {coolingDown ? <strong>{seconds}</strong> : <IconHeartFilled size={20} />}
             </ActionIcon>
         </Tooltip>
     );

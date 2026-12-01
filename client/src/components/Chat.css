@@ -54,6 +54,10 @@
     color: yellow;
 }
 
+.chat .like {
+    color: #ffb3c4;
+}
+
 .chat .private {
     color: #b4b4ff;
 }

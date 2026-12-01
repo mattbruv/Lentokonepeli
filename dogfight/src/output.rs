@@ -27,6 +27,7 @@ pub enum ServerOutput {
     ChatMessage(PlayerGuid, ChatMessage),
     RunwayDestroyed(Team),
     HeadquartersDestroyed(Team),
+    Highlight(String),
 }
 
 impl NetworkedBytes for ServerOutput {
@@ -68,6 +69,10 @@ impl NetworkedBytes for ServerOutput {
             ServerOutput::HeadquartersDestroyed(team) => {
                 bytes.push(7);
                 bytes.extend(Team::to_bytes(team));
+            }
+            ServerOutput::Highlight(name) => {
+                bytes.push(8);
+                bytes.extend(String::to_bytes(name));
             }
             ServerOutput::YourPlayerGuid(_) => {
                 panic!("This should be done client side...")
@@ -130,6 +135,10 @@ impl NetworkedBytes for ServerOutput {
             7 => {
                 let (bytes, team) = Team::from_bytes(slice)?;
                 Some((bytes, ServerOutput::HeadquartersDestroyed(team)))
+            }
+            8 => {
+                let (bytes, name) = String::from_bytes(slice)?;
+                Some((bytes, ServerOutput::Highlight(name)))
             }
             _ => panic!("Unrecognized enum variant in Event: {}", variant),
         }

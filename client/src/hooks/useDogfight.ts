@@ -55,10 +55,11 @@ export function useDogfight({ handleClientCommand }: DogfightCallbacks) {
         [client],
     );
 
-    function addMessage(message: ChatMessage, spectator = false): void {
+    function addMessage(message: ChatMessage, spectator = false, like = false): void {
         const timedMessage: ChatMessageTimed = {
             ...message,
             spectator,
+            like,
             isNewMessage: true,
             guid: randomGuid(),
         };
@@ -127,6 +128,24 @@ export function useDogfight({ handleClientCommand }: DogfightCallbacks) {
             },
             onMessage: (message: ChatMessage): void => {
                 addMessage(message);
+            },
+            onLike: (name: string): void => {
+                addMessage(
+                    {
+                        sender_name: null,
+                        team: null,
+                        private: false,
+                        message: intl.formatMessage(
+                            {
+                                defaultMessage: "{name} liked this moment",
+                                description: "Chat line shown when a player likes the current moment of the game",
+                            },
+                            { name },
+                        ),
+                    },
+                    false,
+                    true,
+                );
             },
         };
 

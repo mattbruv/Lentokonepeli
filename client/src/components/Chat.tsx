@@ -16,6 +16,7 @@ export interface ChatMessageTimed extends ChatMessage {
     guid: string;
     isNewMessage: boolean;
     spectator?: boolean;
+    like?: boolean;
 }
 
 export interface ChatGlobalProps {
@@ -108,6 +109,13 @@ export function Chat({ messages, onSendMessage, myTeam }: ChatLocalProps) {
                 )}
                 <Box mt={"auto"} className="all-messages">
                     {renderMessages.map((msg) => {
+                        if (msg.like) {
+                            return (
+                                <div className="like message" key={msg.guid}>
+                                    ❤️ <em>{msg.message}</em>
+                                </div>
+                            );
+                        }
                         const msgClass = (msg.spectator || msg.private ? "private" : "global") + " message";
                         const sender = msg.spectator
                             ? intl.formatMessage(

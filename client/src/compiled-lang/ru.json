@@ -171,12 +171,6 @@
       "value": "Урон взлётной полосе"
     }
   ],
-  "4vNq1+": [
-    {
-      "type": 0,
-      "value": "Highlight this moment. It gets marked in the replay file so anyone watching the replay can jump straight to it. You can add one highlight every 10 seconds."
-    }
-  ],
   "5BEOU3": [
     {
       "type": 0,
@@ -187,6 +181,24 @@
     {
       "type": 0,
       "value": "Хост не ответил вовремя. Возможно, он вышел, или соединение блокирует брандмауэр."
+    }
+  ],
+  "5vo46r": [
+    {
+      "type": 1,
+      "value": "names"
+    },
+    {
+      "type": 0,
+      "value": " +"
+    },
+    {
+      "type": 1,
+      "value": "count"
+    },
+    {
+      "type": 0,
+      "value": " more"
     }
   ],
   "6AtUzs": [
@@ -335,20 +347,6 @@
       "value": ")"
     }
   ],
-  "9Ggpza": [
-    {
-      "type": 0,
-      "value": "Highlighted! You can add another highlight in "
-    },
-    {
-      "type": 1,
-      "value": "seconds"
-    },
-    {
-      "type": 0,
-      "value": "s."
-    }
-  ],
   "9aUWlD": [
     {
       "type": 0,
@@ -473,6 +471,12 @@
       "value": "Что-то пошло не так при подключении к хосту."
     }
   ],
+  "Bis4oV": [
+    {
+      "type": 0,
+      "value": "Top"
+    }
+  ],
   "BkSsse": [
     {
       "type": 0,
@@ -501,12 +505,6 @@
     {
       "type": 0,
       "value": "Огонь по своим"
-    }
-  ],
-  "CaPj1C": [
-    {
-      "type": 0,
-      "value": "Watch from 10 seconds before this highlight"
     }
   ],
   "CpTJ9C": [
@@ -709,20 +707,6 @@
       "value": "Урон от столкновения"
     }
   ],
-  "I8tJic": [
-    {
-      "type": 0,
-      "value": "Highlights ("
-    },
-    {
-      "type": 1,
-      "value": "count"
-    },
-    {
-      "type": 0,
-      "value": ")"
-    }
-  ],
   "INGml3": [
     {
       "type": 0,
@@ -819,10 +803,26 @@
       "value": "Обычный"
     }
   ],
+  "K/PRsk": [
+    {
+      "type": 0,
+      "value": "Timeline"
+    }
+  ],
   "KCU8wa": [
     {
       "type": 0,
       "value": "Урон"
+    }
+  ],
+  "KW8OjE": [
+    {
+      "type": 1,
+      "value": "name"
+    },
+    {
+      "type": 0,
+      "value": " liked this moment"
     }
   ],
   "Kdsx9u": [
@@ -1183,6 +1183,12 @@
       "value": "Бомбы"
     }
   ],
+  "SuQwkO": [
+    {
+      "type": 0,
+      "value": "Like this moment to mark it as a highlight in the replay file."
+    }
+  ],
   "Sxp4im": [
     {
       "type": 0,
@@ -1519,6 +1525,12 @@
       "value": "Средняя"
     }
   ],
+  "a+R4Ol": [
+    {
+      "type": 0,
+      "value": "Like this moment"
+    }
+  ],
   "a3nKbD": [
     {
       "type": 0,
@@ -1763,6 +1775,86 @@
       "value": "Добавить клавишу"
     }
   ],
+  "gwGxpU": [
+    {
+      "offset": 0,
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " liked moment"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " liked moments"
+            }
+          ]
+        }
+      },
+      "pluralType": "cardinal",
+      "type": 6,
+      "value": "moments"
+    },
+    {
+      "type": 0,
+      "value": " · "
+    },
+    {
+      "offset": 0,
+      "options": {
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " like"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " likes"
+            }
+          ]
+        }
+      },
+      "pluralType": "cardinal",
+      "type": 6,
+      "value": "likes"
+    }
+  ],
+  "h/PzTi": [
+    {
+      "type": 0,
+      "value": "Liked! You can like another moment in "
+    },
+    {
+      "type": 1,
+      "value": "seconds"
+    },
+    {
+      "type": 0,
+      "value": "s."
+    }
+  ],
   "hAeFx5": [
     {
       "type": 0,
@@ -1943,12 +2035,6 @@
     {
       "type": 0,
       "value": "Урон штабу от пуль"
-    }
-  ],
-  "lkCKfr": [
-    {
-      "type": 0,
-      "value": "Highlight this moment"
     }
   ],
   "lyNeuJ": [
@@ -2405,6 +2491,12 @@
     {
       "type": 0,
       "value": "Взлётные полосы"
+    }
+  ],
+  "xOzw+1": [
+    {
+      "type": 0,
+      "value": "Watch from 10 seconds before this moment"
     }
   ],
   "xPJ6oZ": [

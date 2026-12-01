@@ -17,7 +17,6 @@ import {
     IconEye,
     IconGitCommit,
     IconMap,
-    IconStar,
     IconZoomIn,
     IconZoomOut,
 } from "@tabler/icons-react";
@@ -41,6 +40,7 @@ import { REPLAY_SPEEDS, ReplayCallbacks, ReplayInfo, ReplaySpeed } from "../hook
 import classes from "./ReplayControls.module.css";
 import { isDefaultRules } from "../rules";
 import { RuleChangesList } from "./RulesEditor";
+import { LikedMoment, ReplayLikes, groupLikedMoments } from "./ReplayLikes";
 import { ReplayTimer } from "./ReplayTimer";
 
 type ReplayControlsProps = {
@@ -79,10 +79,8 @@ const EVENT_NAMES: Record<ReplayEventType["type"], string> = {
     Downed: "💢 Downed",
     DownedBy: "☠️ Downed By",
     ChatMessage: "💬 Chat",
-    Highlight: "⭐ Highlight",
+    Highlight: "❤️ Liked",
 };
-
-const HIGHLIGHT_LEAD_TICKS = 100 * 10;
 
 export function ReplayControls({ summary, callbacks, events, players, info }: ReplayControlsProps) {
     const intl = useIntl();
@@ -107,11 +105,17 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
         return events.filter((x) => x.player === info.spectating).filter((x) => viewEvents.includes(x.event.type));
     }, [info.spectating, events, viewEvents]);
 
-    const highlights: ReplayEvent[] = useMemo(() => events.filter((x) => x.event.type === "Highlight"), [events]);
+    const moments = useMemo(
+        () =>
+            groupLikedMoments(
+                events.filter((x) => x.event.type === "Highlight").map((x) => ({ tick: x.tick, player: x.player })),
+            ),
+        [events],
+    );
 
-    function jumpToHighlight(event: ReplayEvent) {
-        callbacks.updateSpectating(event.player);
-        callbacks.playToTick(Math.max(0, event.tick - HIGHLIGHT_LEAD_TICKS));
+    function jumpToMoment(moment: LikedMoment, tick: number) {
+        callbacks.updateSpectating(moment.players[0]);
+        callbacks.playToTick(tick);
     }
 
     const eventText = useCallback(
@@ -196,7 +200,7 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
                 info={info}
                 summary={summary}
                 callbacks={callbacks}
-                highlightTicks={highlights.map((x) => x.tick)}
+                highlightTicks={moments.map((x) => x.tick)}
             />
             <SegmentedControl
                 fullWidth
@@ -340,49 +344,8 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
                 />
             </div>
             <hr className={classes.divider} />
-            {highlights.length > 0 && (
-                <div className={classes.highlights}>
-                    <div className={classes.sectionTitle}>
-                        <IconStar size={18} stroke={2.4} />
-                        {intl.formatMessage(
-                            {
-                                defaultMessage: "Highlights ({count})",
-                                description: "Title of the replay list of moments players marked as highlights",
-                            },
-                            { count: highlights.length },
-                        )}
-                    </div>
-                    <ScrollArea.Autosize mah={240} type="auto" offsetScrollbars>
-                        <ul className={classes.events}>
-                            {highlights.map((event, i) => (
-                                <li key={i} className={classes.event} data-past={event.tick < info.tick || undefined}>
-                                    <div className={classes.eventBody}>
-                                        <div className={classes.eventText}>⭐ {players[event.player] ?? "?"}</div>
-                                        <div className={classes.eventTime}>{ticksToHHMMSS(event.tick)}</div>
-                                    </div>
-                                    <Tooltip
-                                        label={intl.formatMessage({
-                                            defaultMessage: "Watch from 10 seconds before this highlight",
-                                            description:
-                                                "Tooltip for the replay button that jumps to a highlight from the player's view",
-                                        })}
-                                        position="left"
-                                    >
-                                        <ActionIcon
-                                            variant="light"
-                                            color="yellow"
-                                            size="md"
-                                            onClick={() => jumpToHighlight(event)}
-                                            aria-label={ticksToHHMMSS(event.tick)}
-                                        >
-                                            <IconEye size={16} stroke={2.4} />
-                                        </ActionIcon>
-                                    </Tooltip>
-                                </li>
-                            ))}
-                        </ul>
-                    </ScrollArea.Autosize>
-                </div>
+            {moments.length > 0 && (
+                <ReplayLikes moments={moments} players={players} currentTick={info.tick} onJump={jumpToMoment} />
             )}
             <Select
                 label="Spectating Player"

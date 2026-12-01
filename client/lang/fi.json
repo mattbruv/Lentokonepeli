@@ -103,10 +103,6 @@
     "defaultMessage": "Kiitoradan vahinko",
     "description": "Rules editor damage field, shown under its damage source: damage a bullet does to a runway, before scaling by bullet speed"
   },
-  "4vNq1+": {
-    "defaultMessage": "Highlight this moment. It gets marked in the replay file so anyone watching the replay can jump straight to it. You can add one highlight every 10 seconds.",
-    "description": "Tooltip explaining the button that marks the current moment as a highlight in the replay"
-  },
   "5BEOU3": {
     "defaultMessage": "Tallenna",
     "description": "Button that saves the current game rules as a named preset"
@@ -114,6 +110,10 @@
   "5jSC1l": {
     "defaultMessage": "The host didn't respond in time. They may have left, or a firewall is blocking the connection.",
     "description": "Error shown when connecting to the game host times out"
+  },
+  "5vo46r": {
+    "defaultMessage": "{names} +{count} more",
+    "description": "List of players who liked a replay moment, with the number of other players not listed"
   },
   "6AtUzs": {
     "defaultMessage": "Small",
@@ -199,10 +199,6 @@
     "defaultMessage": "{label}: {value} (normaalisti {original})",
     "description": "One changed game rule, showing its new value and the original game's value"
   },
-  "9Ggpza": {
-    "defaultMessage": "Highlighted! You can add another highlight in {seconds}s.",
-    "description": "Tooltip on the highlight button while it is on cooldown after marking a highlight"
-  },
   "9aUWlD": {
     "defaultMessage": "Lentäjän pistooli",
     "description": "Game rule: pilots on foot can shoot"
@@ -263,6 +259,10 @@
     "defaultMessage": "Something went wrong while connecting to the host.",
     "description": "Generic error shown when joining a game fails"
   },
+  "Bis4oV": {
+    "defaultMessage": "Top",
+    "description": "Sort option showing the replay moments with the most likes first"
+  },
   "BkSsse": {
     "defaultMessage": "This file couldn't be read. It may not be a replay, or it was recorded with a version of the game that is too old to open.",
     "description": "Error shown when a selected replay file cannot be parsed"
@@ -282,10 +282,6 @@
   "CKHrD1": {
     "defaultMessage": "Omien ampuminen",
     "description": "Game rule: players can damage their own team's players and buildings"
-  },
-  "CaPj1C": {
-    "defaultMessage": "Watch from 10 seconds before this highlight",
-    "description": "Tooltip for the replay button that jumps to a highlight from the player's view"
   },
   "CpTJ9C": {
     "defaultMessage": "End round",
@@ -383,10 +379,6 @@
     "defaultMessage": "Törmäysvahinko",
     "description": "Rules editor damage field, shown under its damage source: damage each plane takes when two planes collide"
   },
-  "I8tJic": {
-    "defaultMessage": "Highlights ({count})",
-    "description": "Title of the replay list of moments players marked as highlights"
-  },
   "INGml3": {
     "defaultMessage": "Syötä 4 merkkiä sisältävä pelikoodi...",
     "description": "Infotext for input which is used to insert 4 digit game code to join games"
@@ -427,9 +419,17 @@
     "defaultMessage": "Normaali",
     "description": "Game mode where players respawn after dying and the round ends when a base is destroyed"
   },
+  "K/PRsk": {
+    "defaultMessage": "Timeline",
+    "description": "Sort option showing the liked replay moments in the order they happened"
+  },
   "KCU8wa": {
     "defaultMessage": "Vahinko",
     "description": "Rules editor tab for damage values"
+  },
+  "KW8OjE": {
+    "defaultMessage": "{name} liked this moment",
+    "description": "Chat line shown when a player likes the current moment of the game"
   },
   "Kdsx9u": {
     "defaultMessage": "Map & mode",
@@ -651,6 +651,10 @@
     "defaultMessage": "Bombs",
     "description": "Replay inspector row: bombs left on the plane"
   },
+  "SuQwkO": {
+    "defaultMessage": "Like this moment to mark it as a highlight in the replay file.",
+    "description": "Tooltip explaining the like button that marks the current moment in chat and in the replay"
+  },
   "Sxp4im": {
     "defaultMessage": "Pelikoodi",
     "description": "Title for selection used to insert the game code"
@@ -867,6 +871,10 @@
     "defaultMessage": "Medium",
     "description": "Level preview: map is medium sized"
   },
+  "a+R4Ol": {
+    "defaultMessage": "Like this moment",
+    "description": "Accessible label for the like button that marks the current moment in the replay"
+  },
   "a3nKbD": {
     "defaultMessage": "Rakennusten vahinko",
     "description": "Rules editor damage field, shown under its damage source: damage an explosion does to a runway or headquarters"
@@ -898,6 +906,10 @@
   "b0BOYV": {
     "defaultMessage": "Hard",
     "description": "Bot panel: hard bot difficulty"
+  },
+  "b8pU+2": {
+    "defaultMessage": "Add Bot",
+    "description": "Bot panel: button that adds a bot"
   },
   "bLlX70": {
     "defaultMessage": "Download Replay ({seconds}s)",
@@ -1007,6 +1019,14 @@
     "defaultMessage": "Lisää pikanäppäin",
     "description": "Title for modal where keybinds are added"
   },
+  "gwGxpU": {
+    "defaultMessage": "{moments, plural, one {# liked moment} other {# liked moments}} · {likes, plural, one {# like} other {# likes}}",
+    "description": "Title of the replay list of moments players liked, with total counts"
+  },
+  "h/PzTi": {
+    "defaultMessage": "Liked! You can like another moment in {seconds}s.",
+    "description": "Tooltip on the like button while it is on cooldown after liking a moment"
+  },
   "hAeFx5": {
     "defaultMessage": "{team, select, Centrals {Centrals} other {Allies}} important building destroyed.",
     "description": "Chat notice when a team's headquarters is destroyed"
@@ -1110,10 +1130,6 @@
   "lczFRl": {
     "defaultMessage": "Luotien vahinko päämajaan",
     "description": "Changed game rule in the list shown to players: damage a bullet does to a headquarters, before scaling by bullet speed"
-  },
-  "lkCKfr": {
-    "defaultMessage": "Highlight this moment",
-    "description": "Accessible label for the button that marks a highlight in the replay"
   },
   "lyNeuJ": {
     "defaultMessage": "Cancel",
@@ -1323,6 +1339,10 @@
     "defaultMessage": "Chat & Interface",
     "description": "Heading for the group of chat and interface keybinds on the settings page"
   },
+  "urz5xm": {
+    "defaultMessage": "Poista viimeisin pikanäppäin",
+    "description": "Tooltip for a button used to remove last keybind from an action"
+  },
   "uxbzVT": {
     "defaultMessage": "Pommien vahinko rakennuksiin",
     "description": "Changed game rule in the list shown to players: damage a direct bomb hit does to a runway or headquarters"
@@ -1330,6 +1350,10 @@
   "uzItKz": {
     "defaultMessage": "Nousu nousun jälkeen",
     "description": "Game rule: milliseconds a runway is blocked for takeoffs after a plane takes off from it"
+  },
+  "vFvAJ1": {
+    "defaultMessage": "{count} / {max} bots",
+    "description": "Host menu checkbox that selects all bots, showing the bot count"
   },
   "vL5iqo": {
     "defaultMessage": "Sivustoasetukset",
@@ -1370,6 +1394,10 @@
   "x6pbo9": {
     "defaultMessage": "Runways",
     "description": "Level preview: runways per team"
+  },
+  "xOzw+1": {
+    "defaultMessage": "Watch from 10 seconds before this moment",
+    "description": "Tooltip for the replay button that jumps to a liked moment from the liking player's view"
   },
   "xPJ6oZ": {
     "defaultMessage": "Käännä lentokone",
@@ -1458,17 +1486,5 @@
   "zy+Ad+": {
     "defaultMessage": "Save to my levels",
     "description": "Button text in the level editor that saves the level so it can be hosted"
-  },
-  "urz5xm": {
-    "defaultMessage": "Poista viimeisin pikanäppäin",
-    "description": "Tooltip for a button used to remove last keybind from an action"
-  },
-  "vFvAJ1": {
-    "defaultMessage": "{count} / {max} bots",
-    "description": "Host menu checkbox that selects all bots, showing the bot count"
-  },
-  "b8pU+2": {
-    "defaultMessage": "Add Bot",
-    "description": "Bot panel: button that adds a bot"
   }
 }
