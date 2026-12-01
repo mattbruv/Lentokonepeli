@@ -174,6 +174,10 @@ impl World {
         let input_events = self.handle_input(input);
         self.game_output.extend(input_events);
 
+        for (_, player) in self.players.get_map_mut() {
+            player.snapshot_frame_keys();
+        }
+
         let chooser_events = self.tick_choosers();
         self.game_output.extend(chooser_events);
 

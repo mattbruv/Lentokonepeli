@@ -262,7 +262,7 @@ impl World {
     pub fn player_keys_json(&self, guid: &str) -> String {
         let keys = self
             .get_player_from_guid(&PlayerGuid::from(guid))
-            .map(|(_, player)| *player.get_keys());
+            .map(|(_, player)| *player.get_frame_keys());
         serde_json::to_string(&keys).unwrap()
     }
 }
