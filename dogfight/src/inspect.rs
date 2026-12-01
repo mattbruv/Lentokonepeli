@@ -7,7 +7,7 @@ use crate::{
         container::PlayerId,
         man::ManState,
         plane::{PlaneMode, PlaneType},
-        player::ControllingEntity,
+        player::{ControllingEntity, PlayerGuid},
         types::{Facing, Team},
     },
     world::World,
@@ -257,6 +257,13 @@ impl World {
 
     pub fn inspect_json(&self, x: i16, y: i16, radius: i16) -> String {
         serde_json::to_string(&self.inspect(x, y, radius)).unwrap()
+    }
+
+    pub fn player_keys_json(&self, guid: &str) -> String {
+        let keys = self
+            .get_player_from_guid(&PlayerGuid::from(guid))
+            .map(|(_, player)| *player.get_keys());
+        serde_json::to_string(&keys).unwrap()
     }
 }
 

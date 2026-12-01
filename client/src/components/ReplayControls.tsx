@@ -303,6 +303,16 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
                     />
                 </div>
             </Tooltip>
+            <div className={classes.collisionToggle}>
+                <Switch
+                    checked={info.showInputs}
+                    onChange={(event) => callbacks.setShowInputs(event.currentTarget.checked)}
+                    label={intl.formatMessage({
+                        defaultMessage: "Show inputs",
+                        description: "Toggle that shows the keys the spectated player is pressing during a replay",
+                    })}
+                />
+            </div>
             <hr className={classes.divider} />
             <Select
                 label="Spectating Player"

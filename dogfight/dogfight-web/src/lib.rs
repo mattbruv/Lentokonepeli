@@ -219,6 +219,10 @@ impl DogfightWeb {
         self.world.inspect_json(x, y, radius)
     }
 
+    pub fn get_player_keys(&self, guid: &str) -> String {
+        self.world.player_keys_json(guid)
+    }
+
     pub fn debug_terrain(&self) -> String {
         self.world.debug(true, false)
     }

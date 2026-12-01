@@ -1,6 +1,7 @@
 import { PlayerGuid } from "dogfight-types/PlayerGuid";
 import { ReplaySummary } from "dogfight-types/ReplaySummary";
 import { InspectEntity } from "dogfight-types/InspectEntity";
+import { PlayerKeyboard } from "dogfight-types/PlayerKeyboard";
 import { ReplayVersion } from "dogfight-types/ReplayVersion";
 import { GAME_HEIGHT, VIEW_WIDTH } from "../client/constants";
 import { ServerOutput } from "dogfight-types/ServerOutput";
@@ -35,6 +36,7 @@ export type ReplayInfo = {
     tick: number;
     timeString: string;
     showCollision: boolean;
+    showInputs: boolean;
     camera: CameraState;
 };
 
@@ -46,6 +48,7 @@ export type ReplayCallbacks = {
     updateSpectating: (guid: PlayerGuid | null) => void;
     setSpeed: (speed: ReplaySpeed) => void;
     setShowCollision: (value: boolean) => void;
+    setShowInputs: (value: boolean) => void;
     setFreeCamera: (free: boolean) => void;
     setZoom: (zoom: number) => void;
     stepZoom: (direction: 1 | -1) => void;
@@ -69,6 +72,7 @@ export function useReplay() {
         tick: 0,
         timeString: ticksToHHMMSS(0),
         showCollision: false,
+        showInputs: false,
         camera: { free: false, zoom: 1 },
     });
 
@@ -78,6 +82,10 @@ export function useReplay() {
     const [inspection, setInspection] = useState<ReplayInspection | null>(null);
     const hoverPoint = useRef<{ x: number; y: number } | null>(null);
     const inspectedTick = useRef(-1);
+    const spectatingRef = useRef<PlayerGuid | null>(null);
+    const showInputsRef = useRef(false);
+    const inputsSnapshot = useRef<string | null>(null);
+    const [inputs, setInputs] = useState<PlayerKeyboard | null>(null);
 
     useEffect(() => {
         let frameId = requestAnimationFrame(function updateTimer() {
@@ -94,6 +102,7 @@ export function useReplay() {
                 inspectedTick.current = replayTick.current;
                 refreshInspection();
             }
+            if (showInputsRef.current) refreshInputs();
             setReplayInfo((prev) =>
                 prev.tick === replayTick.current
                     ? prev
@@ -174,6 +183,28 @@ export function useReplay() {
         }
     }
 
+    function refreshInputs() {
+        const guid = spectatingRef.current;
+        let json = "null";
+        if (guid) {
+            try {
+                json = dogfight.engine.get_player_keys(guid);
+            } catch (error) {
+                console.error("Failed to read player inputs:", error);
+            }
+        }
+        if (json === inputsSnapshot.current) return;
+        inputsSnapshot.current = json;
+        setInputs(JSON.parse(json) as PlayerKeyboard | null);
+    }
+
+    function setShowInputs(value: boolean) {
+        showInputsRef.current = value;
+        inputsSnapshot.current = null;
+        setReplayInfo((prev) => ({ ...prev, showInputs: value }));
+        if (!value) setInputs(null);
+    }
+
     function initialize(div: HTMLDivElement) {
         dogfight.initialize(div);
         dogfight.enableCameraControls((camera) => {
@@ -193,6 +224,7 @@ export function useReplay() {
     }
 
     function updateSpectating(guid: PlayerGuid | null) {
+        spectatingRef.current = guid;
         setReplayInfo((prev) => ({
             ...prev,
             spectating: guid,
@@ -316,6 +348,7 @@ export function useReplay() {
     const replayCallbacks: ReplayCallbacks = {
         setSpeed,
         setShowCollision,
+        setShowInputs,
         setFreeCamera: dogfight.setFreeCamera,
         setZoom: dogfight.setZoom,
         stepZoom: dogfight.stepZoom,
@@ -341,6 +374,7 @@ export function useReplay() {
         replaySummary,
         playbackFailed,
         inspection,
+        inputs,
         replayInfo,
         replayCallbacks,
         playerData: dogfight.playerData,

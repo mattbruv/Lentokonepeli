@@ -8,6 +8,7 @@ import replayArt from "../assets/ui/pic_plane7.gif";
 import { Game } from "../components/Game";
 import { GameStage } from "../components/GameStage";
 import { ReplayControls } from "../components/ReplayControls";
+import { ReplayInputs } from "../components/ReplayInputs";
 import { ReplayInspector } from "../components/ReplayInspector";
 import { Panel } from "../components/ui/Panel";
 import { StatusCard, StatusOverlay } from "../components/ui/StatusCard";
@@ -69,6 +70,7 @@ function ReplaySession({ loadError, onLoadError, onReset, onClearError }: Replay
         getReplayVersion,
         playbackFailed,
         inspection,
+        inputs,
         playerData,
         intermission,
         playerGuid,
@@ -285,6 +287,9 @@ function ReplaySession({ loadError, onLoadError, onReset, onClearError }: Replay
                         onSendMessage={() => {}}
                         overlay={
                             <>
+                                {watching && !playbackFailed && replayInfo.showInputs && (
+                                    <ReplayInputs inputs={inputs} />
+                                )}
                                 {watching && !playbackFailed && <ReplayInspector inspection={inspection} />}
                                 {watching && playbackFailed && (
                                     <StatusOverlay dim>

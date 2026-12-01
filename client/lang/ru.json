@@ -1139,6 +1139,10 @@
     "defaultMessage": "Защита пилота после прыжка",
     "description": "Game rule: milliseconds a pilot cannot be run over after bailing out"
   },
+  "o+N6j7": {
+    "defaultMessage": "Show inputs",
+    "description": "Toggle that shows the keys the spectated player is pressing during a replay"
+  },
   "o1nONq": {
     "defaultMessage": "Урон зданиям",
     "description": "Rules editor damage field, shown under its damage source: damage a direct bomb hit does to a runway or headquarters"

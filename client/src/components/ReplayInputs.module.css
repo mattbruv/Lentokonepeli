@@ -1,0 +1,48 @@
+.inputs {
+    position: absolute;
+    left: 8px;
+    z-index: 30;
+    display: grid;
+    grid-template-areas:
+        ". up . . ctrl shift"
+        "left down right . space enter";
+    grid-template-columns: repeat(3, 34px) 8px repeat(2, 34px);
+    grid-auto-rows: 34px;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.35);
+    transform: translateY(calc(-100% - 8px));
+    pointer-events: none;
+}
+
+.inputs[data-idle] {
+    opacity: 0.45;
+}
+
+.key {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--lk-ink);
+    border-radius: 6px;
+    background: var(--lk-paper);
+    color: var(--lk-text-dim);
+    box-shadow: 0 3px 0 var(--lk-shadow);
+    transition:
+        transform 40ms,
+        box-shadow 40ms;
+}
+
+.key[data-pressed] {
+    background: var(--lk-sky-2);
+    color: #fff;
+    transform: translateY(3px);
+    box-shadow: 0 0 0 var(--lk-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .key {
+        transition: none;
+    }
+}
