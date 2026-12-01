@@ -5,7 +5,6 @@ use crate::{
         types::Team,
         world_info::{GameMode, WorldState},
     },
-    input::PlayerKeyboard,
     world::World,
 };
 
@@ -182,7 +181,7 @@ impl World {
 
         for (_, player) in self.players.get_map_mut() {
             player.set_controlling(None);
-            player.set_keys(PlayerKeyboard::new());
+            player.hand_off_keys();
             player.set_ready(false);
         }
 

@@ -63,6 +63,32 @@ pub struct PlayerKeyboard {
 }
 
 impl PlayerKeyboard {
+    pub fn intersect(&self, other: &PlayerKeyboard) -> Self {
+        Self {
+            left: self.left && other.left,
+            right: self.right && other.right,
+            down: self.down && other.down,
+            up: self.up && other.up,
+            shift: self.shift && other.shift,
+            space: self.space && other.space,
+            enter: self.enter && other.enter,
+            ctrl: self.ctrl && other.ctrl,
+        }
+    }
+
+    pub fn without(&self, other: &PlayerKeyboard) -> Self {
+        Self {
+            left: self.left && !other.left,
+            right: self.right && !other.right,
+            down: self.down && !other.down,
+            up: self.up && !other.up,
+            shift: self.shift && !other.shift,
+            space: self.space && !other.space,
+            enter: self.enter && !other.enter,
+            ctrl: self.ctrl && !other.ctrl,
+        }
+    }
+
     pub fn new() -> Self {
         Self {
             left: false,
@@ -415,7 +441,7 @@ impl World {
 
                         if let Some((plane_id, _)) = self.planes.insert(plane) {
                             if let Some((_, player)) = self.get_player_from_guid_mut(guid) {
-                                player.set_keys(PlayerKeyboard::new());
+                                player.hand_off_keys();
                                 player.set_last_runway(selection.runway_id);
                                 player.set_state(PlayerState::Playing);
                                 player.set_controlling(Some(ControllingEntity::Plane(plane_id)))

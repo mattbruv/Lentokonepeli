@@ -132,6 +132,8 @@ pub struct Player {
     keys: PlayerKeyboard,
     previous_keys: PlayerKeyboard,
     frame_keys: PlayerKeyboard,
+    held_keys: PlayerKeyboard,
+    stale_keys: PlayerKeyboard,
     chooser_timer: u32,
     takeoff_held: bool,
 
@@ -175,6 +177,8 @@ impl Player {
             keys: PlayerKeyboard::new(),
             previous_keys: PlayerKeyboard::new(),
             frame_keys: PlayerKeyboard::new(),
+            held_keys: PlayerKeyboard::new(),
+            stale_keys: PlayerKeyboard::new(),
             chooser_timer: CHOOSER_KEY_DELAY_TICKS,
             takeoff_held: false,
             guid: Property::new(guid),
@@ -309,6 +313,8 @@ impl Player {
         self.selected_runway.set(None);
         self.selected_plane.set(0);
         self.previous_keys = PlayerKeyboard::new();
+        self.held_keys = PlayerKeyboard::new();
+        self.stale_keys = PlayerKeyboard::new();
         self.chooser_timer = CHOOSER_KEY_DELAY_TICKS;
         self.next_respawn = RespawnType::Default;
         self.respawn_ticks = None;
@@ -406,7 +412,19 @@ impl Player {
     }
 
     pub fn set_keys(&mut self, keys: PlayerKeyboard) {
-        self.keys = keys
+        self.held_keys = keys;
+        self.stale_keys = keys.intersect(&self.stale_keys);
+        self.keys = keys.without(&self.stale_keys);
+    }
+
+    pub fn hand_off_keys(&mut self) {
+        if self.is_bot() || legacy_key_hand_off() {
+            self.held_keys = PlayerKeyboard::new();
+            self.stale_keys = PlayerKeyboard::new();
+        } else {
+            self.stale_keys = self.held_keys;
+        }
+        self.keys = PlayerKeyboard::new();
     }
 
     pub fn get_keys(&self) -> &PlayerKeyboard {
@@ -414,7 +432,7 @@ impl Player {
     }
 
     pub fn snapshot_frame_keys(&mut self) {
-        self.frame_keys = self.keys;
+        self.frame_keys = self.held_keys;
     }
 
     pub fn get_frame_keys(&self) -> &PlayerKeyboard {
@@ -463,4 +481,19 @@ impl Player {
     pub(crate) fn set_clan(&mut self, clan: String) -> () {
         self.clan.set(Some(clan));
     }
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(crate) static LEGACY_KEY_HAND_OFF: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+fn legacy_key_hand_off() -> bool {
+    LEGACY_KEY_HAND_OFF.with(|legacy| legacy.get())
+}
+
+#[cfg(not(test))]
+fn legacy_key_hand_off() -> bool {
+    false
 }

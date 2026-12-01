@@ -1,3 +1,5 @@
+#[cfg(test)]
+mod bail_regression_tests;
 pub mod bots;
 pub mod choosers;
 pub mod collision;

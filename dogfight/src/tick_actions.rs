@@ -12,7 +12,7 @@ use crate::{
         world_info::GameMode,
     },
     game_event::{KillEvent, KillMethod},
-    input::{PlayerKeyboard, RunwaySelection},
+    input::RunwaySelection,
     output::ServerOutput,
     world::World,
 };
@@ -338,9 +338,7 @@ impl World {
         if let Some((man_id, _man)) = self.men.insert(man) {
             if let Some(current) = currently_controlling {
                 if let Some((_, p)) = self.players.get_player_controlling(current) {
-                    // unset the space/jump key
-                    let reset_keys = PlayerKeyboard::new();
-                    p.set_keys(reset_keys);
+                    p.hand_off_keys();
                     p.set_controlling(Some(ControllingEntity::Man(man_id)));
                 }
             }
