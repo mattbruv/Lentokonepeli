@@ -779,6 +779,12 @@
       "value": "Rules"
     }
   ],
+  "Lh3EaL": [
+    {
+      "type": 0,
+      "value": "Striped keys are held down but ignored. Keys held when control passes to a new plane or pilot only count once they are released and pressed again."
+    }
+  ],
   "Lo5tsu": [
     {
       "type": 0,

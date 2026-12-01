@@ -41,6 +41,13 @@
     box-shadow: 0 0 0 var(--lk-shadow);
 }
 
+.key[data-ignored] {
+    border-style: dashed;
+    border-color: var(--lk-sky-1);
+    background: repeating-linear-gradient(-45deg, var(--lk-sky-3) 0 4px, var(--lk-paper) 4px 8px);
+    color: var(--lk-sky-1);
+}
+
 @media (prefers-reduced-motion: reduce) {
     .key {
         transition: none;

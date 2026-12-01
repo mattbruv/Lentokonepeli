@@ -10,8 +10,16 @@ use crate::{
         player::{ControllingEntity, PlayerGuid},
         types::{Facing, Team},
     },
+    input::PlayerKeyboard,
     world::World,
 };
+
+#[derive(Serialize, Debug, Clone, TS)]
+#[ts(export)]
+pub struct PlayerFrameKeys {
+    pub held: PlayerKeyboard,
+    pub ignored: PlayerKeyboard,
+}
 
 #[derive(Serialize, Debug, Clone, TS)]
 #[ts(export)]
@@ -262,7 +270,10 @@ impl World {
     pub fn player_keys_json(&self, guid: &str) -> String {
         let keys = self
             .get_player_from_guid(&PlayerGuid::from(guid))
-            .map(|(_, player)| *player.get_frame_keys());
+            .map(|(_, player)| PlayerFrameKeys {
+                held: *player.get_frame_keys(),
+                ignored: *player.get_frame_ignored_keys(),
+            });
         serde_json::to_string(&keys).unwrap()
     }
 }

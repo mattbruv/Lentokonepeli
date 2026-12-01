@@ -1,7 +1,7 @@
 import { PlayerGuid } from "dogfight-types/PlayerGuid";
 import { ReplaySummary } from "dogfight-types/ReplaySummary";
 import { InspectEntity } from "dogfight-types/InspectEntity";
-import { PlayerKeyboard } from "dogfight-types/PlayerKeyboard";
+import { PlayerFrameKeys } from "dogfight-types/PlayerFrameKeys";
 import { ReplayVersion } from "dogfight-types/ReplayVersion";
 import { GAME_HEIGHT, VIEW_WIDTH } from "../client/constants";
 import { ServerOutput } from "dogfight-types/ServerOutput";
@@ -85,7 +85,7 @@ export function useReplay() {
     const spectatingRef = useRef<PlayerGuid | null>(null);
     const showInputsRef = useRef(false);
     const inputsSnapshot = useRef<string | null>(null);
-    const [inputs, setInputs] = useState<PlayerKeyboard | null>(null);
+    const [inputs, setInputs] = useState<PlayerFrameKeys | null>(null);
 
     useEffect(() => {
         let frameId = requestAnimationFrame(function updateTimer() {
@@ -195,7 +195,7 @@ export function useReplay() {
         }
         if (json === inputsSnapshot.current) return;
         inputsSnapshot.current = json;
-        setInputs(JSON.parse(json) as PlayerKeyboard | null);
+        setInputs(JSON.parse(json) as PlayerFrameKeys | null);
     }
 
     function setShowInputs(value: boolean) {

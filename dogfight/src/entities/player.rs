@@ -132,6 +132,7 @@ pub struct Player {
     keys: PlayerKeyboard,
     previous_keys: PlayerKeyboard,
     frame_keys: PlayerKeyboard,
+    frame_ignored_keys: PlayerKeyboard,
     held_keys: PlayerKeyboard,
     stale_keys: PlayerKeyboard,
     chooser_timer: u32,
@@ -177,6 +178,7 @@ impl Player {
             keys: PlayerKeyboard::new(),
             previous_keys: PlayerKeyboard::new(),
             frame_keys: PlayerKeyboard::new(),
+            frame_ignored_keys: PlayerKeyboard::new(),
             held_keys: PlayerKeyboard::new(),
             stale_keys: PlayerKeyboard::new(),
             chooser_timer: CHOOSER_KEY_DELAY_TICKS,
@@ -433,10 +435,15 @@ impl Player {
 
     pub fn snapshot_frame_keys(&mut self) {
         self.frame_keys = self.held_keys;
+        self.frame_ignored_keys = self.stale_keys;
     }
 
     pub fn get_frame_keys(&self) -> &PlayerKeyboard {
         &self.frame_keys
+    }
+
+    pub fn get_frame_ignored_keys(&self) -> &PlayerKeyboard {
+        &self.frame_ignored_keys
     }
 
     pub fn is_bot(&self) -> bool {

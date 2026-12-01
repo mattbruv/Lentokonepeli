@@ -431,6 +431,10 @@
     "defaultMessage": "Reglas",
     "description": "Label above the button that opens the game rules editor"
   },
+  "Lh3EaL": {
+    "defaultMessage": "Striped keys are held down but ignored. Keys held when control passes to a new plane or pilot only count once they are released and pressed again.",
+    "description": "Explanation under the replay input display toggle of keys drawn as held but ignored"
+  },
   "Lo5tsu": {
     "defaultMessage": "Keep playing",
     "description": "Button in the leave game dialog that closes the dialog and returns to the game"

@@ -311,6 +311,16 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
                         defaultMessage: "Show inputs",
                         description: "Toggle that shows the keys the spectated player is pressing during a replay",
                     })}
+                    description={
+                        info.showInputs
+                            ? intl.formatMessage({
+                                  defaultMessage:
+                                      "Striped keys are held down but ignored. Keys held when control passes to a new plane or pilot only count once they are released and pressed again.",
+                                  description:
+                                      "Explanation under the replay input display toggle of keys drawn as held but ignored",
+                              })
+                            : undefined
+                    }
                 />
             </div>
             <hr className={classes.divider} />

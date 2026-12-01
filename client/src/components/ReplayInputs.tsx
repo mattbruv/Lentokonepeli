@@ -9,6 +9,7 @@ import {
     IconParachute,
     Icon as TablerIcon,
 } from "@tabler/icons-react";
+import { PlayerFrameKeys } from "dogfight-types/PlayerFrameKeys";
 import { PlayerKeyboard } from "dogfight-types/PlayerKeyboard";
 import { CSSProperties } from "react";
 import { GAME_HEIGHT, VIEW_HEIGHT } from "../client/constants";
@@ -35,7 +36,7 @@ const KEYS: KeyCap[] = [
 
 const style = { top: `${(GAME_HEIGHT / VIEW_HEIGHT) * 100}%` } as CSSProperties;
 
-export function ReplayInputs({ inputs }: { inputs: PlayerKeyboard | null }) {
+export function ReplayInputs({ inputs }: { inputs: PlayerFrameKeys | null }) {
     return (
         <div className={classes.inputs} style={style} data-idle={inputs ? undefined : true}>
             {KEYS.map(({ key, icon: Icon }) => (
@@ -43,7 +44,8 @@ export function ReplayInputs({ inputs }: { inputs: PlayerKeyboard | null }) {
                     key={key}
                     className={classes.key}
                     style={{ gridArea: key }}
-                    data-pressed={inputs?.[key] || undefined}
+                    data-pressed={(inputs?.held[key] && !inputs.ignored[key]) || undefined}
+                    data-ignored={(inputs?.held[key] && inputs.ignored[key]) || undefined}
                     aria-label={SETTING_DESCRIPTIONS[key]}
                     title={SETTING_DESCRIPTIONS[key]}
                 >
