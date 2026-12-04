@@ -16,7 +16,7 @@ use crate::{
     math::Point,
 };
 
-#[derive(Debug, Clone, Serialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, TS)]
 #[ts(export)]
 #[serde(tag = "type", content = "id")]
 pub enum DebugEntityType {

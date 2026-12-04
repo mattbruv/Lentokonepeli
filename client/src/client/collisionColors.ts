@@ -30,10 +30,17 @@ export const ABANDONED_PLANE_COLLISION_COLOR = "#3a3a3a";
 
 export const TERRAIN_COLLISION_ALPHA = 0.7;
 
+export const CONTACT_COLOR = "#ffffff";
+
 export function collisionColor(entry: DebugEntity): string {
     const type = entry.ent_type.type;
     if (type === "Runway" && !entry.pixels) return TERRAIN_COLLISION_COLORS.LandingZone;
     if (type === "Ground" || type === "Water" || type === "Coast") return TERRAIN_COLLISION_COLORS[type];
     if (type === "Plane" && entry.abandoned) return ABANDONED_PLANE_COLLISION_COLOR;
     return entry.team ? TEAM_COLLISION_COLORS[type][entry.team] : NEUTRAL_COLLISION_COLOR;
+}
+
+export function invertColor(color: string): string {
+    const inverted = 0xffffff ^ parseInt(color.slice(1), 16);
+    return `#${inverted.toString(16).padStart(6, "0")}`;
 }

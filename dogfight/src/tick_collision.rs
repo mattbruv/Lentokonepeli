@@ -51,18 +51,23 @@ impl World {
         let mut output = vec![];
 
         let man_actions = self.collide_men();
+        self.record_despawn_collisions(&man_actions);
         output.extend(self.process_actions(man_actions));
 
         let bullet_actions = self.collide_bullets();
+        self.record_despawn_collisions(&bullet_actions);
         output.extend(self.process_actions(bullet_actions));
 
         let bomb_actions = self.collide_bombs();
+        self.record_despawn_collisions(&bomb_actions);
         output.extend(self.process_actions(bomb_actions));
 
         let plane_actions = self.collide_planes();
+        self.record_despawn_collisions(&plane_actions);
         output.extend(self.process_actions(plane_actions));
 
         let explosion_actions = self.collide_explosions();
+        self.record_despawn_collisions(&explosion_actions);
         output.extend(self.process_actions(explosion_actions));
 
         output

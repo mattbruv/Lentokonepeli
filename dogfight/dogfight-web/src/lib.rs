@@ -63,6 +63,7 @@ impl DogfightWeb {
         if let Some((_, replay)) = ReplayFile::from_bytes(&bytes) {
             self.world = World::new();
             self.world.sync_bullet_positions = true;
+            self.world.record_despawn_collisions = true;
             self.bots = BotManager::new();
             self.world.load_level(&replay.level_data);
             self.world
@@ -187,6 +188,7 @@ impl DogfightWeb {
         if let Some(replay) = &self.replay {
             self.world = World::new();
             self.world.sync_bullet_positions = true;
+            self.world.record_despawn_collisions = true;
             self.world.load_level(&replay.level_data);
             self.world
                 .set_round_settings(replay.game_time_minutes, replay.intermission_seconds);
@@ -229,6 +231,10 @@ impl DogfightWeb {
 
     pub fn debug_dynamic(&self) -> String {
         self.world.debug(false, true)
+    }
+
+    pub fn debug_despawns(&self) -> String {
+        self.world.despawn_collisions_json()
     }
 
     pub fn game_events_from_binary(&self, binary: Vec<u8>) -> String {

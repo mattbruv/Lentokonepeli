@@ -1,7 +1,8 @@
 import { DebugEntity } from "dogfight-types/DebugEntity";
+import { DespawnCollision } from "dogfight-types/DespawnCollision";
 import { Viewport } from "pixi-viewport";
 import * as PIXI from "pixi.js";
-import { collisionColor, TERRAIN_COLLISION_ALPHA } from "./collisionColors";
+import { collisionColor, CONTACT_COLOR, invertColor, TERRAIN_COLLISION_ALPHA } from "./collisionColors";
 import { HUD_HEIGHT, SKY_COLOR, VIEW_HEIGHT, VIEW_WIDTH } from "./constants";
 import { Entity } from "./entities/entity";
 
@@ -196,8 +197,9 @@ export class RenderClient {
         this.positionRelativeGameObjects(x, y);
     }
 
-    public renderDebug(debugInfo: DebugEntity[]) {
+    public renderDebug(debugInfo: DebugEntity[], despawns: DespawnCollision[] = []) {
         this.drawDebug(this.debugCollision, debugInfo);
+        this.drawDespawns(this.debugCollision, despawns);
     }
 
     public clearDebug() {
@@ -214,32 +216,53 @@ export class RenderClient {
         this.viewport.sortChildren();
 
         for (const entry of debugInfo) {
-            const color = collisionColor(entry);
-            const { x, y, width, height } = entry.bounding_box;
-            const type = entry.ent_type.type;
+            this.drawDebugEntry(graphics, entry, alpha);
+        }
 
-            if (entry.pixels) {
-                graphics.lineStyle({ color, width: 1, alpha: alpha * MASK_BOUNDS_ALPHA, alignment: 0 });
-                graphics.drawRect(x, y, width, height);
-                graphics.lineStyle({ width: 0 });
-                graphics.beginFill(color, alpha);
-                for (const pixel of entry.pixels) {
-                    graphics.drawRect(x + pixel.x, y + pixel.y, 1, 1);
-                }
-                graphics.endFill();
-                continue;
-            }
+        graphics.lineStyle({ width: 0 });
+    }
 
-            graphics.lineStyle({ color, width: 1, alpha, alignment: 0 });
+    private drawDebugEntry(graphics: PIXI.Graphics, entry: DebugEntity, alpha: number, inverted = false) {
+        const color = inverted ? invertColor(collisionColor(entry)) : collisionColor(entry);
+        const { x, y, width, height } = entry.bounding_box;
+        const type = entry.ent_type.type;
 
-            if (type === "Runway") {
-                graphics.drawRect(x, y, width, height);
-                continue;
-            }
-
-            const fillAlpha = type === "Ground" || type === "Water" ? alpha * TERRAIN_FILL_ALPHA : alpha;
-            graphics.beginFill(color, fillAlpha);
+        if (entry.pixels) {
+            graphics.lineStyle({ color, width: 1, alpha: alpha * MASK_BOUNDS_ALPHA, alignment: 0 });
             graphics.drawRect(x, y, width, height);
+            graphics.lineStyle({ width: 0 });
+            graphics.beginFill(color, alpha);
+            for (const pixel of entry.pixels) {
+                graphics.drawRect(x + pixel.x, y + pixel.y, 1, 1);
+            }
+            graphics.endFill();
+            return;
+        }
+
+        graphics.lineStyle({ color, width: 1, alpha, alignment: 0 });
+
+        if (type === "Runway") {
+            graphics.drawRect(x, y, width, height);
+            return;
+        }
+
+        const fillAlpha = type === "Ground" || type === "Water" ? alpha * TERRAIN_FILL_ALPHA : alpha;
+        graphics.beginFill(color, fillAlpha);
+        graphics.drawRect(x, y, width, height);
+        graphics.endFill();
+    }
+
+    private drawDespawns(graphics: PIXI.Graphics, despawns: DespawnCollision[]) {
+        for (const despawn of despawns) {
+            this.drawDebugEntry(graphics, despawn.entity, 1, true);
+        }
+        graphics.lineStyle({ width: 0 });
+
+        for (const { contacts } of despawns) {
+            graphics.beginFill(CONTACT_COLOR);
+            for (const point of contacts) {
+                graphics.drawRect(point.x, point.y, 1, 1);
+            }
             graphics.endFill();
         }
 
