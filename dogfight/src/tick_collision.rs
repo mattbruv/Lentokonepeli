@@ -50,24 +50,29 @@ impl World {
     pub fn tick_collision_entities(&mut self) -> Vec<ServerOutput> {
         let mut output = vec![];
 
+        let health = self.health_snapshot();
         let man_actions = self.collide_men();
-        self.record_despawn_collisions(&man_actions);
+        self.record_collision_hits(&man_actions, &health);
         output.extend(self.process_actions(man_actions));
 
+        let health = self.health_snapshot();
         let bullet_actions = self.collide_bullets();
-        self.record_despawn_collisions(&bullet_actions);
+        self.record_collision_hits(&bullet_actions, &health);
         output.extend(self.process_actions(bullet_actions));
 
+        let health = self.health_snapshot();
         let bomb_actions = self.collide_bombs();
-        self.record_despawn_collisions(&bomb_actions);
+        self.record_collision_hits(&bomb_actions, &health);
         output.extend(self.process_actions(bomb_actions));
 
+        let health = self.health_snapshot();
         let plane_actions = self.collide_planes();
-        self.record_despawn_collisions(&plane_actions);
+        self.record_collision_hits(&plane_actions, &health);
         output.extend(self.process_actions(plane_actions));
 
+        let health = self.health_snapshot();
         let explosion_actions = self.collide_explosions();
-        self.record_despawn_collisions(&explosion_actions);
+        self.record_collision_hits(&explosion_actions, &health);
         output.extend(self.process_actions(explosion_actions));
 
         output

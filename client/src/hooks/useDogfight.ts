@@ -1,6 +1,6 @@
 import { ChatMessage } from "dogfight-types/ChatMessage";
 import { DebugEntity } from "dogfight-types/DebugEntity";
-import { DespawnCollision } from "dogfight-types/DespawnCollision";
+import { CollisionHit } from "dogfight-types/CollisionHit";
 import { InspectEntity } from "dogfight-types/InspectEntity";
 import { PlaneType } from "dogfight-types/PlaneType";
 import { PlayerCommand } from "dogfight-types/PlayerCommand";
@@ -179,7 +179,7 @@ export function useDogfight({ handleClientCommand }: DogfightCallbacks) {
     function drawCollisionDynamic() {
         client.renderClient.renderDebug(
             JSON.parse(engine.debug_dynamic()) as DebugEntity[],
-            JSON.parse(engine.debug_despawns()) as DespawnCollision[],
+            JSON.parse(engine.debug_collision_hits()) as CollisionHit[],
         );
     }
 

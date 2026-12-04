@@ -17,9 +17,10 @@ use crate::{
 
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
-pub struct DespawnCollision {
+pub struct CollisionHit {
     pub entity: DebugEntity,
     pub contacts: Vec<Point>,
+    pub removed: bool,
 }
 
 struct CollisionShape<'a> {
@@ -101,15 +102,50 @@ impl World {
         serde_json::to_string(&self.debug_entities(terrain, dynamic)).unwrap()
     }
 
-    pub fn despawn_collisions_json(&self) -> String {
-        serde_json::to_string(&self.despawn_collisions).unwrap()
+    pub fn collision_hits_json(&self) -> String {
+        serde_json::to_string(&self.collision_hits).unwrap()
     }
 
-    pub(crate) fn record_despawn_collisions(&mut self, actions: &[Action]) {
-        if !self.record_despawn_collisions {
+    pub(crate) fn health_snapshot(&self) -> Vec<(DebugEntityType, i32)> {
+        if !self.record_collision_hits {
+            return vec![];
+        }
+        let planes = self
+            .planes
+            .get_map()
+            .iter()
+            .map(|(id, plane)| (DebugEntityType::Plane(*id), plane.health()));
+        let runways = self
+            .runways
+            .get_map()
+            .iter()
+            .map(|(id, runway)| (DebugEntityType::Runway(*id), runway.health()));
+        let bunkers = self
+            .bunkers
+            .get_map()
+            .iter()
+            .map(|(id, bunker)| (DebugEntityType::Bunker(*id), bunker.health()));
+        planes.chain(runways).chain(bunkers).collect()
+    }
+
+    fn current_health(&self, ent_type: DebugEntityType) -> Option<i32> {
+        match ent_type {
+            DebugEntityType::Plane(id) => self.planes.get(id).map(|p| p.health()),
+            DebugEntityType::Runway(id) => self.runways.get(id).map(|r| r.health()),
+            DebugEntityType::Bunker(id) => self.bunkers.get(id).map(|b| b.health()),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn record_collision_hits(
+        &mut self,
+        actions: &[Action],
+        health_before: &[(DebugEntityType, i32)],
+    ) {
+        if !self.record_collision_hits {
             return;
         }
-        let mut removed: Vec<DebugEntityType> = vec![];
+        let mut hits: Vec<(DebugEntityType, bool)> = vec![];
         for action in actions {
             let Action::RemoveEntity(remove) = action else {
                 continue;
@@ -121,11 +157,20 @@ impl World {
                 RemoveData::Explosion(id) => DebugEntityType::Explosion(*id),
                 RemoveData::Bullet(id) => DebugEntityType::Bullet(*id),
             };
-            if !removed.contains(&ent_type) {
-                removed.push(ent_type);
+            if !hits.iter().any(|(hit, _)| *hit == ent_type) {
+                hits.push((ent_type, true));
             }
         }
-        if removed.is_empty() {
+        for (ent_type, before) in health_before {
+            if self
+                .current_health(*ent_type)
+                .is_some_and(|now| now < *before)
+                && !hits.iter().any(|(hit, _)| hit == ent_type)
+            {
+                hits.push((*ent_type, false));
+            }
+        }
+        if hits.is_empty() {
             return;
         }
 
@@ -136,10 +181,10 @@ impl World {
             explosions => Explosion, runways => Runway, bunkers => Bunker,
             grounds => Ground, coasts => Coast, waters => Water
         );
-        let entities = self.debug_entities(false, true);
+        let entities = self.debug_entities(true, true);
 
         let mut records = vec![];
-        for ent_type in removed {
+        for (ent_type, removed) in hits {
             let Some(shape) = shapes.iter().find(|s| s.ent_type == ent_type) else {
                 continue;
             };
@@ -152,13 +197,14 @@ impl World {
                 continue;
             }
             if let Some(entity) = entities.iter().find(|e| e.ent_type == ent_type) {
-                records.push(DespawnCollision {
+                records.push(CollisionHit {
                     entity: entity.clone(),
                     contacts,
+                    removed,
                 });
             }
         }
-        self.despawn_collisions.extend(records);
+        self.collision_hits.extend(records);
     }
 
     fn debug_entities(&self, terrain: bool, dynamic: bool) -> Vec<DebugEntity> {

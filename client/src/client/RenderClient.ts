@@ -1,5 +1,5 @@
 import { DebugEntity } from "dogfight-types/DebugEntity";
-import { DespawnCollision } from "dogfight-types/DespawnCollision";
+import { CollisionHit } from "dogfight-types/CollisionHit";
 import { Viewport } from "pixi-viewport";
 import * as PIXI from "pixi.js";
 import { collisionColor, CONTACT_COLOR, TERRAIN_COLLISION_ALPHA } from "./collisionColors";
@@ -204,9 +204,9 @@ export class RenderClient {
         this.positionRelativeGameObjects(x, y);
     }
 
-    public renderDebug(debugInfo: DebugEntity[], despawns: DespawnCollision[] = []) {
+    public renderDebug(debugInfo: DebugEntity[], hits: CollisionHit[] = []) {
         this.drawDebug(this.debugCollision, debugInfo);
-        this.drawDespawns(this.debugCollision, despawns);
+        this.drawCollisionHits(this.debugCollision, hits);
     }
 
     public clearDebug() {
@@ -259,13 +259,13 @@ export class RenderClient {
         graphics.endFill();
     }
 
-    private drawDespawns(graphics: PIXI.Graphics, despawns: DespawnCollision[]) {
-        for (const { entity } of despawns) {
-            this.drawOutline(graphics, entity);
+    private drawCollisionHits(graphics: PIXI.Graphics, hits: CollisionHit[]) {
+        for (const { entity, removed } of hits) {
+            if (removed) this.drawOutline(graphics, entity);
         }
 
         graphics.beginFill(CONTACT_COLOR);
-        for (const { contacts } of despawns) {
+        for (const { contacts } of hits) {
             for (const point of contacts) {
                 graphics.drawRect(point.x, point.y, 1, 1);
             }

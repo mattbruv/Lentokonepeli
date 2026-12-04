@@ -172,27 +172,33 @@ fn large_games_round_trip_through_network_encoding() {
 }
 
 #[test]
-fn despawn_collisions_record_contacts_without_changing_state() {
+fn collision_hits_record_contacts_without_changing_state() {
     let plain = play_live();
     let mut world = new_world();
-    world.record_despawn_collisions = true;
+    world.record_collision_hits = true;
     let mut bots = new_bots();
-    let mut records = 0;
+    let mut removed = 0;
+    let mut damaged = 0;
     for _ in 0..TICKS {
         let input = bots.tick(&world);
         world.tick(input);
-        for record in &world.despawn_collisions {
-            let b = record.entity.bounding_box;
-            assert!(!record.contacts.is_empty());
-            assert!(record.contacts.iter().all(|p| {
+        for hit in &world.collision_hits {
+            let b = hit.entity.bounding_box;
+            assert!(!hit.contacts.is_empty());
+            assert!(hit.contacts.iter().all(|p| {
                 p.x >= b.x as i32
                     && p.x < (b.x + b.width) as i32
                     && p.y >= b.y as i32
                     && p.y < (b.y + b.height) as i32
             }));
+            if hit.removed {
+                removed += 1;
+            } else {
+                damaged += 1;
+            }
         }
-        records += world.despawn_collisions.len();
     }
-    assert!(records > 0);
+    assert!(removed > 0);
+    assert!(damaged > 0);
     assert_eq!(state_bytes(&world), state_bytes(&plain));
 }

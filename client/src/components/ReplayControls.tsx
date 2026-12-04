@@ -72,7 +72,7 @@ const COLLISION_LEGEND = defineMessages({
     Contact: {
         defaultMessage: "Collision point",
         description:
-            "Collision legend label for the pixels where an entity removed on this frame collided; the removed entity is drawn as an outline",
+            "Collision legend label for the pixels where entities collided on this frame and something was damaged or removed; removed entities are drawn as an outline",
     },
     Centrals: { defaultMessage: "Centrals", description: "Collision legend column header for the Centrals team" },
     Allies: { defaultMessage: "Allies", description: "Collision legend column header for the Allies team" },

@@ -2,7 +2,7 @@ use crate::rules::GameRules;
 use std::collections::{BTreeMap, HashSet};
 
 use crate::{
-    debug::DespawnCollision,
+    debug::CollisionHit,
     entities::{
         background_item::BackgroundItem,
         bomb::Bomb,
@@ -63,8 +63,8 @@ pub struct World {
     pub(crate) round_over_ticks: u32,
     pub(crate) game_mode: GameMode,
     last_highlight_ticks: BTreeMap<PlayerGuid, u32>,
-    pub record_despawn_collisions: bool,
-    pub(crate) despawn_collisions: Vec<DespawnCollision>,
+    pub record_collision_hits: bool,
+    pub(crate) collision_hits: Vec<CollisionHit>,
 }
 
 impl World {
@@ -98,8 +98,8 @@ impl World {
             round_over_ticks: 0,
             game_mode: GameMode::Normal,
             last_highlight_ticks: BTreeMap::new(),
-            record_despawn_collisions: false,
-            despawn_collisions: vec![],
+            record_collision_hits: false,
+            collision_hits: vec![],
         };
 
         world
@@ -170,7 +170,7 @@ impl World {
 
     pub fn tick(&mut self, input: Vec<ServerInput>) -> () {
         self.game_tick += 1;
-        self.despawn_collisions.clear();
+        self.collision_hits.clear();
 
         if self.game_tick == 50 {
             self.init_debug();

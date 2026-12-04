@@ -114,6 +114,10 @@ impl Bunker {
         ));
     }
 
+    pub fn health(&self) -> i32 {
+        self.total_health
+    }
+
     pub fn subtract_health(&mut self, amount: i32) -> bool {
         if self.total_health <= 0 || self.indestructible {
             return false;
