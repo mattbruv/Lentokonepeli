@@ -29,6 +29,7 @@ import { defineMessages, useIntl } from "react-intl";
 import {
     ABANDONED_PLANE_COLLISION_COLOR,
     CONTACT_COLOR,
+    EXPLOSION_COLLISION_COLOR,
     TEAM_COLLISION_COLORS,
     TEAM_COLLISION_KINDS,
     TERRAIN_COLLISION_ALPHA,
@@ -298,6 +299,11 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
                                 />
                             </Fragment>
                         ))}
+                        <span>{intl.formatMessage(COLLISION_LEGEND.Explosion)}</span>
+                        <span
+                            className={`${classes.swatch} ${classes.swatchWide}`}
+                            style={{ borderColor: EXPLOSION_COLLISION_COLOR }}
+                        />
                         <span>{intl.formatMessage(COLLISION_LEGEND.AbandonedPlane)}</span>
                         <span
                             className={`${classes.swatch} ${classes.swatchWide}`}
@@ -334,6 +340,19 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
                     />
                 </div>
             </Tooltip>
+            {info.showCollision && (
+                <div className={classes.collisionToggle}>
+                    <Switch
+                        checked={info.showGraphics}
+                        onChange={(event) => callbacks.setShowGraphics(event.currentTarget.checked)}
+                        label={intl.formatMessage({
+                            defaultMessage: "Show game graphics",
+                            description:
+                                "Toggle shown while collision is on that draws the normal game sprites and sky under the collision boxes",
+                        })}
+                    />
+                </div>
+            )}
             <div className={classes.collisionToggle}>
                 <Switch
                     checked={info.showInputs}

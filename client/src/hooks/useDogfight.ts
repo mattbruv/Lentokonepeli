@@ -183,6 +183,10 @@ export function useDogfight({ handleClientCommand }: DogfightCallbacks) {
         );
     }
 
+    function setWorldGraphicsVisible(visible: boolean) {
+        client.renderClient.setWorldVisible(visible);
+    }
+
     function clearCollision() {
         client.renderClient.clearDebug();
     }
@@ -247,6 +251,7 @@ export function useDogfight({ handleClientCommand }: DogfightCallbacks) {
         drawCollisionTerrain,
         drawCollisionDynamic,
         clearCollision,
+        setWorldGraphicsVisible,
         enableCameraControls,
         onPointerHover,
         inspectAt,

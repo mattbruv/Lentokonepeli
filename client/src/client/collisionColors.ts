@@ -1,7 +1,7 @@
 import { DebugEntity } from "dogfight-types/DebugEntity";
 import { Team } from "dogfight-types/Team";
 
-export const TEAM_COLLISION_KINDS = ["Plane", "Man", "Bullet", "Bomb", "Explosion", "Runway", "Bunker"] as const;
+export const TEAM_COLLISION_KINDS = ["Plane", "Man", "Bullet", "Bomb", "Runway", "Bunker"] as const;
 export type TeamCollisionKind = (typeof TEAM_COLLISION_KINDS)[number];
 
 export const TERRAIN_COLLISION_KINDS = ["Ground", "Water", "Coast", "LandingZone"] as const;
@@ -12,7 +12,6 @@ export const TEAM_COLLISION_COLORS: Record<TeamCollisionKind, Record<Team, strin
     Man: { Centrals: "#ff9f1a", Allies: "#a64dff" },
     Bullet: { Centrals: "#ffe600", Allies: "#000000" },
     Bomb: { Centrals: "#7a0000", Allies: "#007a7a" },
-    Explosion: { Centrals: "#ff5ca8", Allies: "#7fe3ff" },
     Runway: { Centrals: "#ff6a00", Allies: "#3d7bff" },
     Bunker: { Centrals: "#b8860b", Allies: "#5e35b1" },
 };
@@ -23,6 +22,8 @@ export const TERRAIN_COLLISION_COLORS: Record<TerrainCollisionKind, string> = {
     Coast: "#ffffff",
     LandingZone: "#ff00ff",
 };
+
+export const EXPLOSION_COLLISION_COLOR = "#ffd400";
 
 export const NEUTRAL_COLLISION_COLOR = "#9e9e9e";
 
@@ -37,5 +38,6 @@ export function collisionColor(entry: DebugEntity): string {
     if (type === "Runway" && !entry.pixels) return TERRAIN_COLLISION_COLORS.LandingZone;
     if (type === "Ground" || type === "Water" || type === "Coast") return TERRAIN_COLLISION_COLORS[type];
     if (type === "Plane" && entry.abandoned) return ABANDONED_PLANE_COLLISION_COLOR;
+    if (type === "Explosion") return EXPLOSION_COLLISION_COLOR;
     return entry.team ? TEAM_COLLISION_COLORS[type][entry.team] : NEUTRAL_COLLISION_COLOR;
 }

@@ -5,6 +5,7 @@ import { CSSProperties, ReactNode } from "react";
 import { defineMessages, IntlShape, useIntl } from "react-intl";
 import {
     ABANDONED_PLANE_COLLISION_COLOR,
+    EXPLOSION_COLLISION_COLOR,
     NEUTRAL_COLLISION_COLOR,
     TEAM_COLLISION_COLORS,
 } from "../client/collisionColors";
@@ -80,6 +81,7 @@ const MESSAGES = defineMessages({
 function entityColor(entity: InspectEntity): string {
     const { details, team } = entity;
     if (details.type === "Plane" && details.data.abandoned) return ABANDONED_PLANE_COLLISION_COLOR;
+    if (details.type === "Explosion") return EXPLOSION_COLLISION_COLOR;
     return team ? TEAM_COLLISION_COLORS[details.type][team] : NEUTRAL_COLLISION_COLOR;
 }
 

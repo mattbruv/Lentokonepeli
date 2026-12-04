@@ -19,6 +19,7 @@ export class RenderClient {
     public background: PIXI.TilingSprite;
     public hud: PIXI.Container | null;
 
+    private world = new PIXI.Container();
     public debugCollision = new PIXI.Graphics();
     public debugTerrain = new PIXI.Graphics();
     public inspectHighlight = new PIXI.Graphics();
@@ -68,7 +69,8 @@ export class RenderClient {
             this.viewport.drag().pinch().wheel().decelerate();
         }
 
-        this.viewport.addChild(this.debugTerrain, this.debugCollision);
+        this.world.sortableChildren = true;
+        this.viewport.addChild(this.world, this.debugTerrain, this.debugCollision);
         this.debugTerrain.zIndex = 998;
         this.debugCollision.zIndex = 999;
         this.viewport.addChild(this.inspectHighlight);
@@ -161,13 +163,18 @@ export class RenderClient {
     public addEntity(entity: Entity<unknown>) {
         const container = entity.getContainer();
         const containers = Array.isArray(container) ? container : [container];
-        this.viewport.addChild(...containers);
+        this.world.addChild(...containers);
+    }
+
+    public setWorldVisible(visible: boolean) {
+        this.world.visible = visible;
+        this.background.visible = visible;
     }
 
     public removeEntity(entity: Entity<unknown>) {
         const container = entity.getContainer();
         const containers = Array.isArray(container) ? container : [container];
-        this.viewport.removeChild(...containers);
+        this.world.removeChild(...containers);
     }
 
     public cameraOffsetX = 0;

@@ -36,6 +36,7 @@ export type ReplayInfo = {
     tick: number;
     timeString: string;
     showCollision: boolean;
+    showGraphics: boolean;
     showInputs: boolean;
     camera: CameraState;
 };
@@ -48,6 +49,7 @@ export type ReplayCallbacks = {
     updateSpectating: (guid: PlayerGuid | null) => void;
     setSpeed: (speed: ReplaySpeed) => void;
     setShowCollision: (value: boolean) => void;
+    setShowGraphics: (value: boolean) => void;
     setShowInputs: (value: boolean) => void;
     setFreeCamera: (free: boolean) => void;
     setZoom: (zoom: number) => void;
@@ -72,6 +74,7 @@ export function useReplay() {
         tick: 0,
         timeString: ticksToHHMMSS(0),
         showCollision: false,
+        showGraphics: true,
         showInputs: false,
         camera: { free: false, zoom: 1 },
     });
@@ -322,6 +325,7 @@ export function useReplay() {
         showCollisionRef.current = value;
         collisionTick.current = -1;
         setReplayInfo((prev) => ({ ...prev, showCollision: value }));
+        setShowGraphics(!value);
 
         if (!value) {
             dogfight.clearCollision();
@@ -334,7 +338,13 @@ export function useReplay() {
             console.error("Failed to draw collision terrain:", error);
             showCollisionRef.current = false;
             setReplayInfo((prev) => ({ ...prev, showCollision: false }));
+            setShowGraphics(true);
         }
+    }
+
+    function setShowGraphics(value: boolean) {
+        dogfight.setWorldGraphicsVisible(value);
+        setReplayInfo((prev) => ({ ...prev, showGraphics: value }));
     }
 
     function setSpeed(speed: ReplaySpeed) {
@@ -348,6 +358,7 @@ export function useReplay() {
     const replayCallbacks: ReplayCallbacks = {
         setSpeed,
         setShowCollision,
+        setShowGraphics,
         setShowInputs,
         setFreeCamera: dogfight.setFreeCamera,
         setZoom: dogfight.setZoom,
