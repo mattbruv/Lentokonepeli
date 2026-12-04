@@ -220,7 +220,7 @@ impl World {
         }
 
         for (id, explosion) in self.explosions.get_map() {
-            let bounds = explosion.get_collision_bounds();
+            let bounds = explosion.get_bounds();
             if contains(&bounds, x, y, radius) {
                 found.push(InspectEntity {
                     ent_type: DebugEntityType::Explosion(*id),

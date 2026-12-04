@@ -78,6 +78,10 @@ macro_rules! collect_debug {
             .$field
             .get_map()
             .iter()
+            .filter(|(_, entity)| {
+                let bounds = entity.get_collision_bounds();
+                bounds.width > 0 && bounds.height > 0
+            })
             .map(|(idx, entity)| {
                 let (bounding_box, pixels) = entity.get_debug_shape();
                 DebugEntity {

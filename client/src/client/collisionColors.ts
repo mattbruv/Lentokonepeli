@@ -10,7 +10,7 @@ export type TerrainCollisionKind = (typeof TERRAIN_COLLISION_KINDS)[number];
 export const TEAM_COLLISION_COLORS: Record<TeamCollisionKind, Record<Team, string>> = {
     Plane: { Centrals: "#ff1f1f", Allies: "#1a3cff" },
     Man: { Centrals: "#ff9f1a", Allies: "#a64dff" },
-    Bullet: { Centrals: "#ffe600", Allies: "#000000" },
+    Bullet: { Centrals: "#d50000", Allies: "#000000" },
     Bomb: { Centrals: "#7a0000", Allies: "#007a7a" },
     Runway: { Centrals: "#ff6a00", Allies: "#3d7bff" },
     Bunker: { Centrals: "#b8860b", Allies: "#5e35b1" },
