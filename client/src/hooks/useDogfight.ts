@@ -1,4 +1,5 @@
 import { ChatMessage } from "dogfight-types/ChatMessage";
+import { PlayerGuid } from "dogfight-types/PlayerGuid";
 import { DebugEntity } from "dogfight-types/DebugEntity";
 import { CollisionHit } from "dogfight-types/CollisionHit";
 import { InspectEntity } from "dogfight-types/InspectEntity";
@@ -199,6 +200,22 @@ export function useDogfight({ handleClientCommand }: DogfightCallbacks) {
         client.onPointerHover(callback);
     }
 
+    function onPointerDoubleClick(callback: (screen: { x: number; y: number }) => void) {
+        client.onPointerDoubleClick(callback);
+    }
+
+    function playerAt(screen: { x: number; y: number }, radiusPx: number): PlayerGuid | null {
+        const world = client.screenToWorld(screen);
+        const radius = Math.max(1, Math.round(radiusPx / client.getZoom()));
+        const entities = JSON.parse(
+            engine.inspect(Math.round(world.x), Math.round(world.y), radius),
+        ) as InspectEntity[];
+        const avatar =
+            entities.find((entity) => entity.details.type === "Man" && entity.owner) ??
+            entities.find((entity) => entity.details.type === "Plane" && entity.owner);
+        return avatar?.owner?.guid ?? null;
+    }
+
     function inspectAt(screen: { x: number; y: number }, radiusPx: number): InspectEntity[] {
         const world = client.screenToWorld(screen);
         const radius = Math.max(1, Math.round(radiusPx / client.getZoom()));
@@ -254,6 +271,8 @@ export function useDogfight({ handleClientCommand }: DogfightCallbacks) {
         setWorldGraphicsVisible,
         enableCameraControls,
         onPointerHover,
+        onPointerDoubleClick,
+        playerAt,
         inspectAt,
         clearInspection,
         getCanvasScale,

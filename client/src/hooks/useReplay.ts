@@ -214,6 +214,10 @@ export function useReplay() {
             setReplayInfo((prev) => ({ ...prev, camera }));
             if (hoverPoint.current) refreshInspection();
         });
+        dogfight.onPointerDoubleClick((point) => {
+            const guid = dogfight.playerAt(point, INSPECT_RADIUS_PX);
+            if (guid) updateSpectating(guid);
+        });
         dogfight.onPointerHover((point) => {
             hoverPoint.current = point;
             refreshInspection();

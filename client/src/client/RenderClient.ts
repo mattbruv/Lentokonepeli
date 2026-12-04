@@ -126,6 +126,14 @@ export class RenderClient {
         this.app.view.addEventListener("pointerleave", () => callback(null));
     }
 
+    public onPointerDoubleClick(callback: (screen: PIXI.IPointData) => void) {
+        this.app.view.addEventListener("dblclick", (event) => {
+            const point = new PIXI.Point();
+            this.app.renderer.events.mapPositionToPoint(point, event.clientX, event.clientY);
+            if (point.y < this.getGameHeight()) callback(point);
+        });
+    }
+
     public screenToWorld(point: PIXI.IPointData): PIXI.IPointData {
         return this.viewport.toWorld(point.x, point.y);
     }

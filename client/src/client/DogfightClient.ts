@@ -457,6 +457,10 @@ export class DogfightClient {
         this.renderClient.onPointerHover(callback);
     }
 
+    public onPointerDoubleClick(callback: (screen: PIXI.IPointData) => void): void {
+        this.renderClient.onPointerDoubleClick(callback);
+    }
+
     public screenToWorld(point: PIXI.IPointData): PIXI.IPointData {
         return this.renderClient.screenToWorld(point);
     }

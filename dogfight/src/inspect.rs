@@ -24,6 +24,7 @@ pub struct PlayerFrameKeys {
 #[derive(Serialize, Debug, Clone, TS)]
 #[ts(export)]
 pub struct InspectOwner {
+    pub guid: PlayerGuid,
     pub name: String,
     pub clan: Option<String>,
     pub team: Option<Team>,
@@ -137,6 +138,7 @@ fn contains(bounds: &BoundingBox, x: i16, y: i16, radius: i16) -> bool {
 impl World {
     fn inspect_owner(&self, player_id: PlayerId) -> Option<InspectOwner> {
         self.players.get(player_id).map(|player| InspectOwner {
+            guid: player.get_guid().clone(),
             name: player.get_name(),
             clan: player.get_clan(),
             team: *player.get_team(),
