@@ -2,7 +2,7 @@ import { DebugEntity } from "dogfight-types/DebugEntity";
 import { DespawnCollision } from "dogfight-types/DespawnCollision";
 import { Viewport } from "pixi-viewport";
 import * as PIXI from "pixi.js";
-import { collisionColor, CONTACT_COLOR, invertColor, TERRAIN_COLLISION_ALPHA } from "./collisionColors";
+import { collisionColor, CONTACT_COLOR, TERRAIN_COLLISION_ALPHA } from "./collisionColors";
 import { HUD_HEIGHT, SKY_COLOR, VIEW_HEIGHT, VIEW_WIDTH } from "./constants";
 import { Entity } from "./entities/entity";
 
@@ -222,8 +222,8 @@ export class RenderClient {
         graphics.lineStyle({ width: 0 });
     }
 
-    private drawDebugEntry(graphics: PIXI.Graphics, entry: DebugEntity, alpha: number, inverted = false) {
-        const color = inverted ? invertColor(collisionColor(entry)) : collisionColor(entry);
+    private drawDebugEntry(graphics: PIXI.Graphics, entry: DebugEntity, alpha: number) {
+        const color = collisionColor(entry);
         const { x, y, width, height } = entry.bounding_box;
         const type = entry.ent_type.type;
 
@@ -253,19 +253,41 @@ export class RenderClient {
     }
 
     private drawDespawns(graphics: PIXI.Graphics, despawns: DespawnCollision[]) {
-        for (const despawn of despawns) {
-            this.drawDebugEntry(graphics, despawn.entity, 1, true);
+        for (const { entity } of despawns) {
+            this.drawOutline(graphics, entity);
         }
-        graphics.lineStyle({ width: 0 });
 
+        graphics.beginFill(CONTACT_COLOR);
         for (const { contacts } of despawns) {
-            graphics.beginFill(CONTACT_COLOR);
             for (const point of contacts) {
                 graphics.drawRect(point.x, point.y, 1, 1);
             }
-            graphics.endFill();
+        }
+        graphics.endFill();
+    }
+
+    private drawOutline(graphics: PIXI.Graphics, entry: DebugEntity) {
+        const color = collisionColor(entry);
+        const { x, y, width, height } = entry.bounding_box;
+
+        if (!entry.pixels) {
+            graphics.lineStyle({ color, width: 1, alignment: 0 });
+            graphics.drawRect(x, y, width, height);
+            graphics.lineStyle({ width: 0 });
+            return;
         }
 
-        graphics.lineStyle({ width: 0 });
+        const filled = new Set(entry.pixels.map((pixel) => `${pixel.x},${pixel.y}`));
+        const isEdge = (px: number, py: number) =>
+            !filled.has(`${px + 1},${py}`) ||
+            !filled.has(`${px - 1},${py}`) ||
+            !filled.has(`${px},${py + 1}`) ||
+            !filled.has(`${px},${py - 1}`);
+
+        graphics.beginFill(color);
+        for (const pixel of entry.pixels) {
+            if (isEdge(pixel.x, pixel.y)) graphics.drawRect(x + pixel.x, y + pixel.y, 1, 1);
+        }
+        graphics.endFill();
     }
 }

@@ -28,6 +28,7 @@ import { Fragment, useCallback, useMemo, useState } from "react";
 import { defineMessages, useIntl } from "react-intl";
 import {
     ABANDONED_PLANE_COLLISION_COLOR,
+    CONTACT_COLOR,
     TEAM_COLLISION_COLORS,
     TEAM_COLLISION_KINDS,
     TERRAIN_COLLISION_ALPHA,
@@ -66,6 +67,11 @@ const COLLISION_LEGEND = defineMessages({
     AbandonedPlane: {
         defaultMessage: "Abandoned plane",
         description: "Collision legend label for planes whose pilot bailed out",
+    },
+    Contact: {
+        defaultMessage: "Collision point",
+        description:
+            "Collision legend label for the pixels where an entity removed on this frame collided; the removed entity is drawn as an outline",
     },
     Centrals: { defaultMessage: "Centrals", description: "Collision legend column header for the Centrals team" },
     Allies: { defaultMessage: "Allies", description: "Collision legend column header for the Allies team" },
@@ -309,6 +315,11 @@ export function ReplayControls({ summary, callbacks, events, players, info }: Re
                                 />
                             </Fragment>
                         ))}
+                        <span>{intl.formatMessage(COLLISION_LEGEND.Contact)}</span>
+                        <span
+                            className={`${classes.swatch} ${classes.swatchWide}`}
+                            style={{ borderColor: CONTACT_COLOR, backgroundColor: CONTACT_COLOR }}
+                        />
                     </div>
                 }
             >
