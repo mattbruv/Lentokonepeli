@@ -24,7 +24,7 @@ pub enum BulletOrigin {
 
 pub const BULLET_LIFETIME: i32 = 175;
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Bullet {
     player_id: PlayerId,
     origin: BulletOrigin,

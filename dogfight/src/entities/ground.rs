@@ -3,7 +3,7 @@ use image::RgbaImage;
 
 use crate::{
     collision::{BoundingBox, SolidEntity},
-    images::{get_image, GROUND1},
+    images::{shared_image, SharedImage, GROUND1},
     network::{property::*, EntityProperties, NetworkedEntity},
 };
 
@@ -12,14 +12,14 @@ use super::{
     types::{EntityType, Terrain},
 };
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Ground {
     terrain: Property<Terrain>,
     width: Property<i16>,
     client_x: Property<i16>,
     client_y: Property<i16>,
 
-    image: RgbaImage,
+    image: SharedImage,
 }
 
 impl Ground {
@@ -29,7 +29,7 @@ impl Ground {
             width: Property::new(width),
             client_x: Property::new(x),
             client_y: Property::new(y),
-            image: get_image(GROUND1),
+            image: shared_image(GROUND1),
         }
     }
 

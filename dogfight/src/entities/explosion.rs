@@ -4,7 +4,7 @@ use image::RgbaImage;
 
 use crate::{
     collision::{BoundingBox, SolidEntity},
-    images::{get_image, EXPLOSION0004},
+    images::{shared_image, SharedImage, EXPLOSION0004},
     network::{property::*, EntityProperties, NetworkedEntity},
     tick_actions::{Action, RemoveData},
 };
@@ -15,7 +15,7 @@ use super::{
     types::{EntityType, Team},
 };
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Explosion {
     player_id: Option<PlayerId>,
     #[rustfmt::skip]
@@ -28,7 +28,7 @@ pub struct Explosion {
 
     do_collision: bool,
 
-    image: RgbaImage,
+    image: SharedImage,
 }
 
 const PHASE_TIME_MS: u32 = 70;
@@ -47,7 +47,7 @@ impl Explosion {
 
             do_collision: false,
 
-            image: get_image(EXPLOSION0004),
+            image: shared_image(EXPLOSION0004),
         }
     }
 

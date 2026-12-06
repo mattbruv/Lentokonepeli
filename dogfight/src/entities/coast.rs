@@ -3,7 +3,7 @@ use image::RgbaImage;
 
 use crate::{
     collision::{BoundingBox, SolidEntity},
-    images::{get_image, BEACH_L, BEACH_L_DESERT},
+    images::{get_image, shared_image, SharedImage, BEACH_L, BEACH_L_DESERT},
     network::{property::*, EntityProperties, NetworkedEntity},
 };
 
@@ -12,17 +12,17 @@ use super::{
     types::{EntityType, Facing, Terrain},
 };
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Coast {
     terrain: Property<Terrain>,
     facing: Property<Facing>,
     client_x: Property<i16>,
     client_y: Property<i16>,
 
-    image_normal: RgbaImage,
-    image_desert: RgbaImage,
-    image_normal_flipped: RgbaImage,
-    image_desert_flipped: RgbaImage,
+    image_normal: SharedImage,
+    image_desert: SharedImage,
+    image_normal_flipped: SharedImage,
+    image_desert_flipped: SharedImage,
 }
 
 impl Coast {
@@ -32,16 +32,16 @@ impl Coast {
             facing: Property::new(facing),
             client_x: Property::new(x),
             client_y: Property::new(y),
-            image_normal: get_image(BEACH_L),
-            image_desert: get_image(BEACH_L_DESERT),
-            image_normal_flipped: mirror_into_width(
+            image_normal: shared_image(BEACH_L),
+            image_desert: shared_image(BEACH_L_DESERT),
+            image_normal_flipped: SharedImage::new(mirror_into_width(
                 &get_image(BEACH_L),
                 get_image(BEACH_L).width(),
-            ),
-            image_desert_flipped: mirror_into_width(
+            )),
+            image_desert_flipped: SharedImage::new(mirror_into_width(
                 &get_image(BEACH_L_DESERT),
                 get_image(BEACH_L).width(),
-            ),
+            )),
         }
     }
 }

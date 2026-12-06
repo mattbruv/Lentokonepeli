@@ -45,7 +45,7 @@ impl ReplayTick {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, TS)]
+#[derive(Serialize, Deserialize, Debug, TS, Clone)]
 #[ts(export)]
 pub struct ReplayFile {
     pub build_version: String,

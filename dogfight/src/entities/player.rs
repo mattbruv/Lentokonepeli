@@ -120,7 +120,7 @@ impl RespawnType {
     }
 }
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Player {
     shots: i32,
     hits: i32,

@@ -71,6 +71,7 @@ impl_from_u16!(
     BulletId
 );
 
+#[derive(Clone)]
 pub struct EntityContainer<T, EntId>
 where
     T: NetworkedEntity,
@@ -78,6 +79,7 @@ where
 {
     ent_type: EntityType,
     ids: Vec<EntId>,
+    next_fresh_id: u16,
     freed_ids: Vec<EntId>,
     removed_ids: Vec<EntId>,
     map: BTreeMap<EntId, T>,
@@ -91,13 +93,13 @@ where
     pub fn new(ent_type: EntityType) -> EntityContainer<T, EntId> {
         let container: EntityContainer<T, EntId> = EntityContainer {
             ent_type: ent_type,
-            ids: (0..MAX_ENTITIES_PER_TYPE).rev().map(EntId::from).collect(),
+            ids: vec![],
+            next_fresh_id: 0,
             freed_ids: vec![],
             removed_ids: vec![],
             map: BTreeMap::new(),
         };
 
-        assert!(container.ids.len() <= MAX_ENTITIES_PER_TYPE as usize);
         container
     }
 
@@ -108,7 +110,7 @@ where
      */
     pub fn insert(&mut self, entity: T) -> Option<(EntId, &T)> {
         // Try to get an available ID
-        if let Some(id) = self.ids.pop() {
+        if let Some(id) = self.take_id() {
             // If an entity already exists, cancel this operation
             if let Some(_) = self.get(id) {
                 self.ids.push(id);
@@ -121,6 +123,18 @@ where
             // It was backwards.
             self.map.insert(id, entity);
             return Some((id, self.get(id).unwrap()));
+        }
+        None
+    }
+
+    fn take_id(&mut self) -> Option<EntId> {
+        if let Some(id) = self.ids.pop() {
+            return Some(id);
+        }
+        if self.next_fresh_id < MAX_ENTITIES_PER_TYPE {
+            let id = EntId::from(self.next_fresh_id);
+            self.next_fresh_id += 1;
+            return Some(id);
         }
         None
     }
@@ -211,5 +225,92 @@ impl EntityContainer<Player, PlayerId> {
                 Some(controlled) => controlled == ent,
                 None => false,
             })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::entities::{hill::Hill, types::Terrain};
+
+    struct PrefilledIds {
+        ids: Vec<u16>,
+        freed: Vec<u16>,
+        live: std::collections::BTreeSet<u16>,
+    }
+
+    impl PrefilledIds {
+        fn insert(&mut self) -> Option<u16> {
+            let id = self.ids.pop()?;
+            self.live.insert(id);
+            Some(id)
+        }
+        fn remove(&mut self, id: u16) {
+            if self.live.remove(&id) {
+                self.freed.push(id);
+            }
+        }
+        fn recycle(&mut self) {
+            self.ids.append(&mut self.freed);
+        }
+    }
+
+    #[test]
+    fn ids_are_handed_out_in_the_same_order_as_a_prefilled_stack() {
+        let mut container: EntityContainer<Hill, HillId> = EntityContainer::new(EntityType::Hill);
+        let mut reference = PrefilledIds {
+            ids: (0..MAX_ENTITIES_PER_TYPE).rev().collect(),
+            freed: vec![],
+            live: Default::default(),
+        };
+        let mut seed: u32 = 12345;
+        let mut next = || {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            seed >> 16
+        };
+
+        for _ in 0..20_000 {
+            match next() % 10 {
+                0..=4 => {
+                    let got = container
+                        .insert(Hill::new(Terrain::Normal, 0, 0))
+                        .map(|(id, _)| id.raw_value());
+                    assert_eq!(got, reference.insert());
+                }
+                5..=7 => {
+                    let live: Vec<u16> = reference.live.iter().copied().collect();
+                    if !live.is_empty() {
+                        let id = live[next() as usize % live.len()];
+                        container.remove(HillId::from(id));
+                        reference.remove(id);
+                    }
+                }
+                _ => {
+                    container.recycle_freed_ids();
+                    reference.recycle();
+                }
+            }
+        }
+        assert!(reference.live.len() > 100);
+    }
+
+    #[test]
+    fn ids_run_out_at_the_per_type_limit() {
+        let mut container: EntityContainer<Hill, HillId> = EntityContainer::new(EntityType::Hill);
+        for expected in 0..MAX_ENTITIES_PER_TYPE {
+            let (id, _) = container.insert(Hill::new(Terrain::Normal, 0, 0)).unwrap();
+            assert_eq!(id.raw_value(), expected);
+        }
+        assert!(container.insert(Hill::new(Terrain::Normal, 0, 0)).is_none());
+        container.remove(HillId::from(7));
+        container.recycle_freed_ids();
+        assert_eq!(
+            container
+                .insert(Hill::new(Terrain::Normal, 0, 0))
+                .unwrap()
+                .0
+                .raw_value(),
+            7
+        );
     }
 }

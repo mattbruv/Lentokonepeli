@@ -6,7 +6,7 @@ use std::fmt::Debug;
  *
  * It basically just holds a flag to see if it changed and needs to be sent out
  */
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Property<T: Eq + Debug> {
     value: T,
     dirty: bool,

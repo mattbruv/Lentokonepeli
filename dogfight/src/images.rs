@@ -1,4 +1,34 @@
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex, OnceLock},
+};
+
 use image::{self, GenericImage, Rgba, RgbaImage};
+
+pub type SharedImage = Arc<RgbaImage>;
+
+fn cached_image(bytes: &'static [u8], rotateable: bool) -> SharedImage {
+    static CACHE: OnceLock<Mutex<HashMap<(usize, usize, bool), SharedImage>>> = OnceLock::new();
+    let mut cache = CACHE.get_or_init(Default::default).lock().unwrap();
+    cache
+        .entry((bytes.as_ptr() as usize, bytes.len(), rotateable))
+        .or_insert_with(|| {
+            Arc::new(if rotateable {
+                get_rotateable_image(bytes)
+            } else {
+                get_image(bytes)
+            })
+        })
+        .clone()
+}
+
+pub fn shared_image(bytes: &'static [u8]) -> SharedImage {
+    cached_image(bytes, false)
+}
+
+pub fn shared_rotateable_image(bytes: &'static [u8]) -> SharedImage {
+    cached_image(bytes, true)
+}
 
 pub fn get_rotateable_image(bytes: &[u8]) -> image::RgbaImage {
     let img = get_image(bytes);

@@ -5,7 +5,7 @@ use image::RgbaImage;
 
 use crate::{
     collision::{BoundingBox, SolidEntity},
-    images::{get_image, HEADQUARTER_BROKE, HEADQUARTER_GERMANS, HEADQUARTER_RAF},
+    images::{shared_image, SharedImage, HEADQUARTER_BROKE, HEADQUARTER_GERMANS, HEADQUARTER_RAF},
     math::get_client_percentage,
     network::{property::*, EntityProperties, NetworkedEntity},
 };
@@ -15,7 +15,7 @@ use super::{
     types::{EntityType, Team},
 };
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Bunker {
     team: Property<Team>,
     client_x: Property<i16>,
@@ -27,9 +27,9 @@ pub struct Bunker {
     repair_ticks: i32,
     indestructible: bool,
 
-    image_raf: RgbaImage,
-    image_germans: RgbaImage,
-    image_destroyed: RgbaImage,
+    image_raf: SharedImage,
+    image_germans: SharedImage,
+    image_destroyed: SharedImage,
 }
 
 impl Bunker {
@@ -44,9 +44,9 @@ impl Bunker {
             max_health: 350,
             repair_ticks: 50,
             indestructible: false,
-            image_germans: get_image(HEADQUARTER_GERMANS),
-            image_raf: get_image(HEADQUARTER_RAF),
-            image_destroyed: get_image(HEADQUARTER_BROKE),
+            image_germans: shared_image(HEADQUARTER_GERMANS),
+            image_raf: shared_image(HEADQUARTER_RAF),
+            image_destroyed: shared_image(HEADQUARTER_BROKE),
         };
 
         bunker.set_health(bunker.get_max_health());

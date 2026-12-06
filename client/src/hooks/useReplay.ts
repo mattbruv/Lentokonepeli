@@ -287,10 +287,12 @@ export function useReplay() {
         soundManager.setSuppressed(true);
         try {
             dogfight.clearEntities();
+            dogfight.engine.set_record_collision_hits(false);
             const start = Math.max(0, tick - SEEK_WARMUP_TICKS);
             dogfight.engine.load_replay_until(start);
             dogfight.handleGameEvents(parseServerOutput(dogfight.engine.get_full_state()));
             for (let warmupTick = start + 1; warmupTick <= tick; warmupTick++) {
+                if (warmupTick === tick) dogfight.engine.set_record_collision_hits(showCollisionRef.current);
                 dogfight.engine.tick_replay();
                 const events = parseServerOutput(dogfight.engine.flush_changed_state());
                 dogfight.handleGameEvents(events.filter((event) => WARMUP_EVENT_TYPES.has(event.type)));
@@ -301,6 +303,7 @@ export function useReplay() {
             failPlayback(error);
             return;
         } finally {
+            dogfight.engine.set_record_collision_hits(showCollisionRef.current);
             soundManager.setSuppressed(false);
         }
         gameLoop.start(tick);
@@ -328,6 +331,7 @@ export function useReplay() {
     function setShowCollision(value: boolean) {
         showCollisionRef.current = value;
         collisionTick.current = -1;
+        dogfight.engine.set_record_collision_hits(value);
         setReplayInfo((prev) => ({ ...prev, showCollision: value }));
         setShowGraphics(!value);
 
@@ -341,9 +345,13 @@ export function useReplay() {
         } catch (error) {
             console.error("Failed to draw collision terrain:", error);
             showCollisionRef.current = false;
+            dogfight.engine.set_record_collision_hits(false);
             setReplayInfo((prev) => ({ ...prev, showCollision: false }));
             setShowGraphics(true);
+            return;
         }
+
+        if (replayInfo.paused) playToTick(replayTick.current);
     }
 
     function setShowGraphics(value: boolean) {

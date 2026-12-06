@@ -5,7 +5,7 @@ use image::RgbaImage;
 use crate::{
     collision::{BoundingBox, SolidEntity},
     game_event::{KillEvent, KillMethod},
-    images::{get_image, PARACHUTER0, PARACHUTER1},
+    images::{shared_image, SharedImage, PARACHUTER0, PARACHUTER1},
     input::PlayerKeyboard,
     network::{property::*, EntityProperties, NetworkedEntity},
     tick_actions::{Action, ExplosionData, ManShootData, RemoveData},
@@ -34,7 +34,7 @@ pub enum ManState {
 
 const SHOOT_DELAY_MS: u32 = 500;
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Man {
     x: i32,
     y: i32,
@@ -51,8 +51,8 @@ pub struct Man {
     client_y: Property<i16>,
     state: Property<ManState>,
 
-    image_standing: RgbaImage,
-    image_parachuting: RgbaImage,
+    image_standing: SharedImage,
+    image_parachuting: SharedImage,
 
     age_ms: u32,
 
@@ -74,8 +74,8 @@ impl Man {
             state: Property::new(ManState::Falling),
             x_speed: 0,
             y_speed: 0,
-            image_standing: get_image(PARACHUTER0),
-            image_parachuting: get_image(PARACHUTER1),
+            image_standing: shared_image(PARACHUTER0),
+            image_parachuting: shared_image(PARACHUTER1),
             age_ms: 0,
             last_shot_ms: SHOOT_DELAY_MS,
             shoot_delay_ms: SHOOT_DELAY_MS,

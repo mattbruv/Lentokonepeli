@@ -4,7 +4,7 @@ use crate::network::{property::*, EntityProperties, NetworkedEntity};
 
 use super::types::Terrain;
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Hill {
     terrain: Property<Terrain>,
     client_x: Property<i16>,

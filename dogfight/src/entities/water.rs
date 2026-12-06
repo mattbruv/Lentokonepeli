@@ -11,7 +11,7 @@ use super::{
     types::{EntityType, Facing, Terrain},
 };
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Water {
     terrain: Property<Terrain>,
     facing: Property<Facing>,

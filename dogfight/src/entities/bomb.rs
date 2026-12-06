@@ -5,7 +5,7 @@ use std::borrow::Cow;
 
 use crate::{
     collision::{BoundingBox, SolidEntity},
-    images::{get_rotateable_image, rotate_image, BOMB},
+    images::{rotate_image, shared_rotateable_image, SharedImage, BOMB},
     math::{direction_to_radians, radians_to_direction},
     network::{property::Property, EntityProperties, NetworkedEntity},
     world::RESOLUTION,
@@ -17,7 +17,7 @@ use super::{
     types::EntityType,
 };
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Bomb {
     player_id: PlayerId,
     origin: PlaneId,
@@ -31,8 +31,8 @@ pub struct Bomb {
     angle: f64,
     x_speed: f64,
     y_speed: f64,
-    image: RgbaImage,
-    rotated_image: RgbaImage,
+    image: SharedImage,
+    rotated_image: SharedImage,
     is_alive: bool,
 }
 
@@ -59,8 +59,8 @@ impl Bomb {
             x_speed: angle.cos() * speed * 100.0,
             y_speed: angle.sin() * speed * 100.0,
 
-            image: get_rotateable_image(BOMB),
-            rotated_image: get_rotateable_image(BOMB),
+            image: shared_rotateable_image(BOMB),
+            rotated_image: shared_rotateable_image(BOMB),
             is_alive: true,
         }
     }
@@ -141,7 +141,7 @@ impl SolidEntity for Bomb {
     }
 
     fn do_rotate_collision_image(&mut self) -> () {
-        self.rotated_image = rotate_image(&self.image, self.angle, false);
+        self.rotated_image = SharedImage::new(rotate_image(&self.image, self.angle, false));
     }
 
     fn debug_shape(&self) -> (BoundingBox, Option<Cow<'_, RgbaImage>>) {

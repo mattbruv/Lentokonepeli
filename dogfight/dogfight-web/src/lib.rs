@@ -18,7 +18,10 @@ use dogfight::{
     rules::{default_rules_json, sanitize_rules_json, GameRules},
     world::{self, World},
 };
+use std::collections::BTreeMap;
 use wasm_bindgen::prelude::*;
+
+const CHECKPOINT_INTERVAL: u32 = 500;
 
 fn parse_game_mode(mode: &str) -> GameMode {
     match mode {
@@ -43,6 +46,8 @@ pub struct DogfightWeb {
     pending_input: Vec<ServerInput>,
     encoder: DeltaState,
     decoder: DeltaState,
+    checkpoints: BTreeMap<u32, World>,
+    record_collision_hits: bool,
 }
 
 #[wasm_bindgen]
@@ -57,6 +62,8 @@ impl DogfightWeb {
             pending_input: vec![],
             encoder: DeltaState::default(),
             decoder: DeltaState::default(),
+            checkpoints: BTreeMap::new(),
+            record_collision_hits: false,
         }
     }
 
@@ -74,7 +81,8 @@ impl DogfightWeb {
         if let Some((_, replay)) = ReplayFile::from_bytes(&bytes) {
             self.world = World::new();
             self.world.sync_bullet_positions = true;
-            self.world.record_collision_hits = true;
+            self.world.record_collision_hits = self.record_collision_hits;
+            self.world.record_replay_input = false;
             self.bots = BotManager::new();
             self.world.load_level(&replay.level_data);
             self.world
@@ -82,7 +90,28 @@ impl DogfightWeb {
             self.world.set_game_mode(replay.game_mode);
             self.world.set_rules(replay.rules);
             self.replay = Some(replay);
+            self.checkpoints.clear();
+            self.checkpoints.insert(0, self.world.checkpoint());
             self.reset_stream();
+        }
+    }
+
+    pub fn set_record_collision_hits(&mut self, enabled: bool) {
+        self.record_collision_hits = enabled;
+        self.world.record_collision_hits = enabled;
+    }
+
+    fn advance_replay(&mut self, until_tick: u32, flush_changed_state: bool) {
+        let Some(replay) = &self.replay else {
+            return;
+        };
+        while self.world.get_tick() < until_tick {
+            let next = self.world.get_tick() + 1;
+            self.world
+                .simulate_until(replay, Some(next), flush_changed_state);
+            if next % CHECKPOINT_INTERVAL == 0 && !self.checkpoints.contains_key(&next) {
+                self.checkpoints.insert(next, self.world.checkpoint());
+            }
         }
     }
 
@@ -198,25 +227,24 @@ impl DogfightWeb {
     }
 
     pub fn load_replay_until(&mut self, until_tick: u32) -> () {
-        if let Some(replay) = &self.replay {
-            self.world = World::new();
-            self.world.sync_bullet_positions = true;
-            self.world.record_collision_hits = true;
-            self.world.load_level(&replay.level_data);
-            self.world
-                .set_round_settings(replay.game_time_minutes, replay.intermission_seconds);
-            self.world.set_game_mode(replay.game_mode);
-            self.world.set_rules(replay.rules);
-            self.world.simulate_until(replay, Some(until_tick), true);
+        if self.replay.is_none() {
+            return;
         }
+        let current = self.world.get_tick();
+        if let Some((&tick, checkpoint)) = self.checkpoints.range(..=until_tick).next_back() {
+            if current > until_tick || current < tick {
+                self.world = checkpoint.resume();
+            }
+        }
+        self.world.record_collision_hits = false;
+        self.advance_replay(until_tick, true);
+        self.world.record_collision_hits = self.record_collision_hits;
         self.reset_stream();
     }
 
     pub fn tick_replay(&mut self) -> () {
-        if let Some(replay) = &self.replay {
-            self.world
-                .simulate_until(replay, Some(self.world.get_tick() + 1), false);
-        }
+        let next = self.world.get_tick() + 1;
+        self.advance_replay(next, false);
     }
 
     pub fn flush_changed_state(&mut self) -> Vec<u8> {
@@ -253,5 +281,148 @@ impl DogfightWeb {
     pub fn game_events_from_binary(&mut self, binary: Vec<u8>) -> String {
         let events = game_events_from_stream(&binary, &mut self.decoder);
         game_events_to_json(&events)
+    }
+}
+
+#[cfg(test)]
+mod replay_seek_tests {
+    use super::*;
+    use dogfight::{
+        bots::{AddBotRequest, BotDifficulty},
+        entities::{player::PlayerGuid, types::Team},
+    };
+
+    const CLASSIC: &str = r#"classic
+layer1=...H.....H.....H.....H.....H.....H.....H.....H...
+layer2=...R.........................................l...
+layer3=........R...............................l........
+layer4=...F....T...............................t....f...
+layer5=\<#############################################>/
+designer=polofel"#;
+
+    fn recorded_game(ticks: u32) -> Vec<u8> {
+        let mut world = World::new();
+        world.load_level(CLASSIC);
+        world.set_round_settings(0, 20);
+        world.set_game_mode(GameMode::Normal);
+        let mut bots = BotManager::new();
+        for i in 0..12 {
+            bots.add_bot(AddBotRequest {
+                guid: PlayerGuid::from(format!("bot{i}").as_str()),
+                name: format!("bot{i}"),
+                team: Some(if i % 2 == 0 {
+                    Team::Centrals
+                } else {
+                    Team::Allies
+                }),
+                difficulty: BotDifficulty::Hard,
+            });
+        }
+        for _ in 0..ticks {
+            let input = bots.tick(&world);
+            world.tick(input);
+        }
+        world.get_replay_file_bytes()
+    }
+
+    fn state(engine: &DogfightWeb) -> Vec<u8> {
+        engine.world.get_full_state().to_bytes()
+    }
+
+    fn fresh_state_at(bytes: &[u8], tick: u32) -> Vec<u8> {
+        let mut fresh = DogfightWeb::new();
+        fresh.load_replay(bytes.to_vec());
+        fresh.checkpoints.clear();
+        fresh.load_replay_until(tick);
+        assert_eq!(fresh.world.get_tick(), tick);
+        state(&fresh)
+    }
+
+    #[test]
+    fn seeking_through_checkpoints_matches_simulating_from_the_start() {
+        let bytes = recorded_game(4_000);
+        let mut engine = DogfightWeb::new();
+        engine.load_replay(bytes.clone());
+
+        for tick in [
+            3_200, 3_199, 3_190, 120, 2_501, 2_500, 2_499, 3_999, 1, 0, 1_750,
+        ] {
+            engine.load_replay_until(tick);
+            assert_eq!(engine.world.get_tick(), tick);
+            assert_eq!(
+                state(&engine),
+                fresh_state_at(&bytes, tick),
+                "seek to {tick}"
+            );
+        }
+    }
+
+    #[test]
+    fn playback_after_a_seek_matches_simulating_from_the_start() {
+        let bytes = recorded_game(3_000);
+        let mut engine = DogfightWeb::new();
+        engine.load_replay(bytes.clone());
+
+        engine.load_replay_until(2_600);
+        for _ in 0..150 {
+            engine.tick_replay();
+            engine.flush_changed_state();
+        }
+        assert_eq!(state(&engine), fresh_state_at(&bytes, 2_750));
+
+        engine.load_replay_until(2_749);
+        engine.tick_replay();
+        assert_eq!(state(&engine), fresh_state_at(&bytes, 2_750));
+    }
+
+    #[test]
+    fn checkpoints_are_saved_every_interval_while_playing_and_seeking() {
+        let bytes = recorded_game(3_000);
+        let mut engine = DogfightWeb::new();
+        engine.load_replay(bytes);
+        assert_eq!(
+            engine.checkpoints.keys().copied().collect::<Vec<_>>(),
+            vec![0]
+        );
+
+        for _ in 0..1_200 {
+            engine.tick_replay();
+        }
+        engine.load_replay_until(2_100);
+        let expected: Vec<u32> = (0..=2_000).step_by(CHECKPOINT_INTERVAL as usize).collect();
+        assert_eq!(
+            engine.checkpoints.keys().copied().collect::<Vec<_>>(),
+            expected
+        );
+    }
+
+    #[test]
+    fn replay_playback_does_not_record_its_own_inputs() {
+        let bytes = recorded_game(2_000);
+        let mut engine = DogfightWeb::new();
+        engine.load_replay(bytes);
+        for _ in 0..1_500 {
+            engine.tick_replay();
+        }
+        engine.load_replay_until(1_900);
+        assert!(engine.world.replay_file.ticks.is_empty());
+        assert!(engine
+            .checkpoints
+            .values()
+            .all(|c| c.replay_file.ticks.is_empty()));
+    }
+
+    #[test]
+    fn collision_hits_are_only_recorded_when_enabled() {
+        let bytes = recorded_game(3_000);
+        let mut engine = DogfightWeb::new();
+        engine.load_replay(bytes);
+        assert!(!engine.world.record_collision_hits);
+        engine.set_record_collision_hits(true);
+        engine.load_replay_until(1_000);
+        assert!(engine.world.record_collision_hits);
+        engine.set_record_collision_hits(false);
+        engine.load_replay_until(500);
+        assert!(!engine.world.record_collision_hits);
     }
 }

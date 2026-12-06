@@ -10,8 +10,8 @@ use crate::{
     collision::{BoundingBox, SolidEntity},
     game_event::{KillEvent, KillMethod},
     images::{
-        get_image, get_rotateable_image, rotate_image, PLANE4, PLANE5, PLANE6, PLANE7, PLANE8,
-        PLANE9,
+        rotate_image, shared_image, shared_rotateable_image, SharedImage, PLANE4, PLANE5, PLANE6,
+        PLANE7, PLANE8, PLANE9,
     },
     input::PlayerKeyboard,
     math::{direction_to_radians, get_client_percentage, radians_to_direction},
@@ -88,7 +88,7 @@ pub enum PlaneMode {
     this.keyMap.put(PLANE_JUMP, new int[] { 32 });
 */
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Plane {
     downed_by: Option<PlayerId>,
     player_id: PlayerId,
@@ -141,21 +141,22 @@ pub struct Plane {
     speed: f64,
     angle: f64,
 
-    image_albatros: RgbaImage,
-    image_junkers: RgbaImage,
-    image_fokker: RgbaImage,
-    image_bristol: RgbaImage,
-    image_salmson: RgbaImage,
-    image_sopwith: RgbaImage,
+    image_albatros: SharedImage,
+    image_junkers: SharedImage,
+    image_fokker: SharedImage,
+    image_bristol: SharedImage,
+    image_salmson: SharedImage,
+    image_sopwith: SharedImage,
 
-    image_albatros_rotateable: RgbaImage,
-    image_junkers_rotateable: RgbaImage,
-    image_fokker_rotateable: RgbaImage,
-    image_bristol_rotateable: RgbaImage,
-    image_salmson_rotateable: RgbaImage,
-    image_sopwith_rotateable: RgbaImage,
+    image_albatros_rotateable: SharedImage,
+    image_junkers_rotateable: SharedImage,
+    image_fokker_rotateable: SharedImage,
+    image_bristol_rotateable: SharedImage,
+    image_salmson_rotateable: SharedImage,
+    image_sopwith_rotateable: SharedImage,
 
-    rotated_image: RgbaImage,
+    rotated_image: SharedImage,
+    rotated_key: Option<(PlaneType, u8, bool)>,
 }
 
 impl Plane {
@@ -217,21 +218,22 @@ impl Plane {
             speed: 0.0,
             angle: 0.0, // This should probably be named radians
 
-            image_albatros_rotateable: get_rotateable_image(PLANE4),
-            image_junkers_rotateable: get_rotateable_image(PLANE5),
-            image_fokker_rotateable: get_rotateable_image(PLANE6),
-            image_bristol_rotateable: get_rotateable_image(PLANE7),
-            image_salmson_rotateable: get_rotateable_image(PLANE8),
-            image_sopwith_rotateable: get_rotateable_image(PLANE9),
+            image_albatros_rotateable: shared_rotateable_image(PLANE4),
+            image_junkers_rotateable: shared_rotateable_image(PLANE5),
+            image_fokker_rotateable: shared_rotateable_image(PLANE6),
+            image_bristol_rotateable: shared_rotateable_image(PLANE7),
+            image_salmson_rotateable: shared_rotateable_image(PLANE8),
+            image_sopwith_rotateable: shared_rotateable_image(PLANE9),
 
-            image_albatros: get_image(PLANE4),
-            image_junkers: get_image(PLANE5),
-            image_fokker: get_image(PLANE6),
-            image_bristol: get_image(PLANE7),
-            image_salmson: get_image(PLANE8),
-            image_sopwith: get_image(PLANE9),
+            image_albatros: shared_image(PLANE4),
+            image_junkers: shared_image(PLANE5),
+            image_fokker: shared_image(PLANE6),
+            image_bristol: shared_image(PLANE7),
+            image_salmson: shared_image(PLANE8),
+            image_sopwith: shared_image(PLANE9),
 
-            rotated_image: get_rotateable_image(PLANE4),
+            rotated_image: shared_rotateable_image(PLANE4),
+            rotated_key: None,
         };
 
         plane.park(runway);
@@ -1226,6 +1228,33 @@ impl Plane {
         )
     }
 
+    fn rotateable_image_for(plane_type: PlaneType) -> SharedImage {
+        shared_rotateable_image(match plane_type {
+            PlaneType::Albatros => PLANE4,
+            PlaneType::Junkers => PLANE5,
+            PlaneType::Fokker => PLANE6,
+            PlaneType::Bristol => PLANE7,
+            PlaneType::Salmson => PLANE8,
+            PlaneType::Sopwith => PLANE9,
+        })
+    }
+
+    pub(crate) fn release_rotated_image(&mut self) {
+        if let Some((plane_type, _, _)) = self.rotated_key {
+            self.rotated_image = Self::rotateable_image_for(plane_type);
+        }
+    }
+
+    pub(crate) fn rebuild_rotated_image(&mut self) {
+        if let Some((plane_type, direction, flipped)) = self.rotated_key {
+            self.rotated_image = SharedImage::new(rotate_image(
+                &Self::rotateable_image_for(plane_type),
+                direction_to_radians(direction),
+                flipped,
+            ));
+        }
+    }
+
     fn get_image(&self) -> &RgbaImage {
         match self.plane_type.get() {
             PlaneType::Albatros => &self.image_albatros,
@@ -1259,7 +1288,16 @@ impl SolidEntity for Plane {
     }
 
     fn do_rotate_collision_image(&mut self) -> () {
-        self.rotated_image = self.rotated_collision_image();
+        let key = (
+            *self.plane_type.get(),
+            *self.direction.get(),
+            self.flipped(),
+        );
+        if self.rotated_key == Some(key) {
+            return;
+        }
+        self.rotated_image = SharedImage::new(self.rotated_collision_image());
+        self.rotated_key = Some(key);
     }
 
     fn is_alive(&self) -> bool {

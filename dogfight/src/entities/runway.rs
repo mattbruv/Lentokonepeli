@@ -5,7 +5,7 @@ use image::RgbaImage;
 
 use crate::{
     collision::{BoundingBox, SolidEntity},
-    images::{get_image, RUNWAY, RUNWAY2},
+    images::{shared_image, SharedImage, RUNWAY, RUNWAY2},
     math::get_client_percentage,
     network::{property::*, EntityProperties, NetworkedEntity},
 };
@@ -15,7 +15,7 @@ use super::{
     types::{EntityType, Facing, Team},
 };
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub enum RunwayReservation {
     Takeoff = 1,
     Landing = 2,
@@ -27,7 +27,7 @@ const RESERVE_LANDING_TAKEOFF_DELAY: i32 = 2000;
 const RESERVE_LANDING_LANDING_DELAY: i32 = 1000;
 const RESERVE_TAKEOFF_TAKEOFF_DELAY: i32 = 1000;
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct Runway {
     team: Property<Team>,
     facing: Property<Facing>,
@@ -45,8 +45,8 @@ pub struct Runway {
     last_reserve: Option<RunwayReservation>,
     reserve_timer: i32,
 
-    image_runway: RgbaImage,
-    image_runway2: RgbaImage,
+    image_runway: SharedImage,
+    image_runway2: SharedImage,
 }
 
 impl Runway {
@@ -68,8 +68,8 @@ impl Runway {
                 RESERVE_LANDING_TAKEOFF_DELAY,
                 RESERVE_LANDING_LANDING_DELAY,
             ],
-            image_runway: get_image(RUNWAY),
-            image_runway2: get_image(RUNWAY2),
+            image_runway: shared_image(RUNWAY),
+            image_runway2: shared_image(RUNWAY2),
             last_reserve: None,
             reserve_timer: 10_000, // setting this to a high value to allow the player to immediately take off on game load
         };

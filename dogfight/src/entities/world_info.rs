@@ -22,7 +22,7 @@ pub enum GameMode {
     Rounds,
 }
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct WorldInfo {
     #[rustfmt::skip]
     state: Property<Option::<WorldState>>,

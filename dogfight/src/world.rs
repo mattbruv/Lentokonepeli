@@ -34,6 +34,7 @@ pub const RESOLUTION: i32 = 100;
 pub const LEVEL_BORDER_X: i16 = 20_000;
 pub const HIGHLIGHT_COOLDOWN_TICKS: u32 = 1_400;
 
+#[derive(Clone)]
 pub struct World {
     game_tick: u32,
     pub sync_bullet_positions: bool,
@@ -64,6 +65,7 @@ pub struct World {
     pub(crate) game_mode: GameMode,
     last_highlight_ticks: BTreeMap<PlayerGuid, u32>,
     pub record_collision_hits: bool,
+    pub record_replay_input: bool,
     pub(crate) collision_hits: Vec<CollisionHit>,
 }
 
@@ -99,6 +101,7 @@ impl World {
             game_mode: GameMode::Normal,
             last_highlight_ticks: BTreeMap::new(),
             record_collision_hits: false,
+            record_replay_input: true,
             collision_hits: vec![],
         };
 
@@ -168,6 +171,25 @@ impl World {
         self.game_tick
     }
 
+    pub fn checkpoint(&mut self) -> World {
+        let replay_file = std::mem::replace(&mut self.replay_file, ReplayFile::new());
+        let mut checkpoint = self.clone();
+        self.replay_file = replay_file;
+        checkpoint.flush_changed_state();
+        for plane in checkpoint.planes.get_map_mut().values_mut() {
+            plane.release_rotated_image();
+        }
+        checkpoint
+    }
+
+    pub fn resume(&self) -> World {
+        let mut world = self.clone();
+        for plane in world.planes.get_map_mut().values_mut() {
+            plane.rebuild_rotated_image();
+        }
+        world
+    }
+
     pub fn tick(&mut self, input: Vec<ServerInput>) -> () {
         self.game_tick += 1;
         self.collision_hits.clear();
@@ -179,7 +201,9 @@ impl World {
         let input = self.filter_highlights(input);
 
         // add input to replay file
-        self.add_replay_input(self.game_tick, &input);
+        if self.record_replay_input {
+            self.add_replay_input(self.game_tick, &input);
+        }
 
         // process input data
         let input_events = self.handle_input(input);

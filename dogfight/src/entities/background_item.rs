@@ -4,7 +4,7 @@ use crate::network::{property::*, EntityProperties, NetworkedEntity};
 
 use super::types::{BackgroundItemType, Facing};
 
-#[derive(Networked)]
+#[derive(Networked, Clone)]
 pub struct BackgroundItem {
     bg_item_type: Property<BackgroundItemType>,
     facing: Property<Facing>,

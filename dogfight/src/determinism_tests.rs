@@ -1,5 +1,6 @@
 use crate::{
     bots::{AddBotRequest, BotDifficulty, BotManager},
+    collision::SolidEntity,
     entities::{player::PlayerGuid, types::Team, world_info::GameMode},
     network::encoding::NetworkedBytes,
     replay::file::ReplayFile,
@@ -201,4 +202,92 @@ fn collision_hits_record_contacts_without_changing_state() {
     assert!(removed > 0);
     assert!(damaged > 0);
     assert_eq!(state_bytes(&world), state_bytes(&plain));
+}
+
+fn replay_world(replay: &ReplayFile) -> World {
+    let mut world = new_world();
+    world.set_rules(replay.rules);
+    world.sync_bullet_positions = true;
+    world
+}
+
+fn per_tick_states(mut world: World, replay: &ReplayFile, until: u32) -> Vec<Vec<u8>> {
+    let mut states = vec![];
+    while world.get_tick() < until {
+        let next = world.get_tick() + 1;
+        world.simulate_until(replay, Some(next), false);
+        world.flush_changed_state();
+        states.push(state_bytes(&world));
+    }
+    states
+}
+
+#[test]
+fn worlds_resumed_from_checkpoints_match_uninterrupted_replay() {
+    let live = play_live();
+    let (_, replay) = ReplayFile::from_bytes(&live.get_replay_file_bytes()).unwrap();
+    let end = live.get_tick();
+
+    let mut straight = replay_world(&replay);
+    let mut expected = vec![state_bytes(&straight)];
+    let mut checkpoints = vec![];
+    while straight.get_tick() < end {
+        let next = straight.get_tick() + 1;
+        straight.simulate_until(&replay, Some(next), false);
+        if next % 250 == 0 {
+            checkpoints.push(straight.checkpoint());
+        }
+        straight.flush_changed_state();
+        expected.push(state_bytes(&straight));
+    }
+    assert!(checkpoints.len() >= 10);
+
+    for checkpoint in &checkpoints {
+        let start = checkpoint.get_tick();
+        assert_eq!(state_bytes(checkpoint), expected[start as usize]);
+        let until = (start + 400).min(end);
+        let resumed = per_tick_states(checkpoint.resume(), &replay, until);
+        assert_eq!(resumed[..], expected[start as usize + 1..=until as usize]);
+    }
+
+    let mut copy_of_copy = checkpoints[3].resume().checkpoint().resume();
+    copy_of_copy.simulate_until(&replay, Some(end), true);
+    assert_eq!(state_bytes(&copy_of_copy), state_bytes(&straight));
+}
+
+#[test]
+fn checkpoints_share_sprites_instead_of_copying_them() {
+    let mut world = play_live();
+    for plane in world.planes.get_map_mut().values_mut() {
+        plane.do_rotate_collision_image();
+    }
+    let checkpoint = world.checkpoint();
+    let resumed = checkpoint.resume();
+    assert!(!world.planes.get_map().is_empty());
+    for (id, plane) in world.planes.get_map() {
+        let stored = checkpoint.planes.get(*id).unwrap();
+        let restored = resumed.planes.get(*id).unwrap();
+        assert!(!std::ptr::eq(
+            plane.get_collision_image().unwrap(),
+            stored.get_collision_image().unwrap()
+        ));
+        assert_eq!(
+            plane.get_collision_image().unwrap(),
+            restored.get_collision_image().unwrap()
+        );
+        assert_eq!(
+            plane.get_collision_bounds().width,
+            stored.get_collision_bounds().width
+        );
+    }
+    let first = new_world();
+    let second = new_world();
+    let first_runway = first.runways.get_map().values().next().unwrap();
+    let second_runway = second.runways.get_map().values().next().unwrap();
+    assert!(std::ptr::eq(
+        first_runway.get_collision_image().unwrap(),
+        second_runway.get_collision_image().unwrap()
+    ));
+    assert!(checkpoint.replay_file.ticks.is_empty());
+    assert!(!world.replay_file.ticks.is_empty());
 }
