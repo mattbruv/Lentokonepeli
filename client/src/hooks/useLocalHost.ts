@@ -141,6 +141,9 @@ const REPLAY_CHUNK_SIZE = 16000;
 const REPLAY_MAX_BUFFERED = 64000;
 const REPLAY_SEND_INTERVAL_MS = 50;
 
+export const NETWORK_UPDATE_INTERVALS = [1, 2, 3, 4, 5];
+export const DEFAULT_NETWORK_UPDATE_INTERVAL = 1;
+
 const PING_INTERVAL_MS = 2000;
 const PING_CHANGE_THRESHOLD_MS = 5;
 
@@ -175,6 +178,8 @@ export function useLocalHost(
     const lobbyNameRef = useRef(lobbyName);
     const [gameSettings, setGameSettings] = useState<HostGameSettings>(initialSettings);
     const rulesRef = useRef<GameRules>(initialSettings.rules);
+    const [networkUpdateInterval, setNetworkUpdateIntervalState] = useState(DEFAULT_NETWORK_UPDATE_INTERVAL);
+    const networkUpdateIntervalRef = useRef(DEFAULT_NETWORK_UPDATE_INTERVAL);
 
     function lobbyInfo(): LobbyMessage {
         return { type: "LobbyInfo", data: { name: lobbyNameRef.current, rules: rulesRef.current } };
@@ -196,7 +201,7 @@ export function useLocalHost(
         const input_json = JSON.stringify(allCommands);
         dogfight.engine.tick(input_json);
 
-        if (currentTick % 2 == 0) {
+        if (currentTick % networkUpdateIntervalRef.current == 0) {
             const changed_state = dogfight.engine.flush_changed_state();
             // If data channel is open, send updates.
             const events_json = dogfight.engine.game_events_from_binary(changed_state);
@@ -596,6 +601,12 @@ export function useLocalHost(
         broadcast(JSON.stringify(lobbyInfo()));
     }
 
+    function setNetworkUpdateInterval(ticks: number) {
+        if (!NETWORK_UPDATE_INTERVALS.includes(ticks)) return;
+        networkUpdateIntervalRef.current = ticks;
+        setNetworkUpdateIntervalState(ticks);
+    }
+
     function getReplayBinary(): Uint8Array {
         return dogfight.engine.get_replay_file();
     }
@@ -638,6 +649,8 @@ export function useLocalHost(
         changeGame,
         lobbyName,
         setLobbyName,
+        networkUpdateInterval,
+        setNetworkUpdateInterval,
         hostGuid: HOST_GUID,
         worldState: dogfight.worldState,
         playerData: dogfight.playerData,

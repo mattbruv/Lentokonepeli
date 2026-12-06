@@ -263,6 +263,10 @@
     "defaultMessage": "Beim Verbinden mit dem Host ist etwas schiefgelaufen.",
     "description": "Generic error shown when joining a game fails"
   },
+  "BdDw70": {
+    "defaultMessage": "How often game updates are sent to players. Lower rates use less bandwidth but look less smooth.",
+    "description": "Explanation under the host menu network update rate dropdown"
+  },
   "Bis4oV": {
     "defaultMessage": "Top",
     "description": "Sort option showing the replay moments with the most likes first"
@@ -631,6 +635,10 @@
     "defaultMessage": "Sound",
     "description": "Checkbox on the bottom game panel that turns sound on or off"
   },
+  "RM7+B3": {
+    "defaultMessage": "{rate} per second (original)",
+    "description": "Host menu network update rate option matching the original game"
+  },
   "RvXRbe": {
     "defaultMessage": "Original",
     "description": "Rules button label when the game rules match the original game"
@@ -638,6 +646,10 @@
   "RyQOi8": {
     "defaultMessage": "Hauptquartiere",
     "description": "Level preview: headquarters buildings per team"
+  },
+  "S4qIAN": {
+    "defaultMessage": "{rate} per second",
+    "description": "Host menu network update rate option"
   },
   "SDo2PQ": {
     "defaultMessage": "Quellcode auf GitHub ansehen",
@@ -1434,6 +1446,10 @@
   "y7BgjC": {
     "defaultMessage": "Zufällig",
     "description": "Bot panel: difficulty option that gives each added bot a random difficulty"
+  },
+  "y8HhMc": {
+    "defaultMessage": "Network update rate",
+    "description": "Label for the host menu dropdown choosing how often game updates are sent"
   },
   "yG7bvi": {
     "defaultMessage": "Replay-Version",

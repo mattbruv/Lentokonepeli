@@ -83,6 +83,8 @@ export function Host({ settings, recordGame, lobbyName, initialBots }: HostProps
                 onLobbyNameChange={host.setLobbyName}
                 worldState={host.worldState}
                 onEndRound={host.endRound}
+                networkUpdateInterval={host.networkUpdateInterval}
+                onNetworkUpdateIntervalChange={host.setNetworkUpdateInterval}
                 gameSettings={{
                     levelKey: host.gameSettings.level.key,
                     gameTime: host.gameSettings.gameTime,

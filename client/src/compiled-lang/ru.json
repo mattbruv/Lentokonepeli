@@ -477,6 +477,12 @@
       "value": "Что-то пошло не так при подключении к хосту."
     }
   ],
+  "BdDw70": [
+    {
+      "type": 0,
+      "value": "How often game updates are sent to players. Lower rates use less bandwidth but look less smooth."
+    }
+  ],
   "Bis4oV": [
     {
       "type": 0,
@@ -1153,6 +1159,16 @@
       "value": "Звук"
     }
   ],
+  "RM7+B3": [
+    {
+      "type": 1,
+      "value": "rate"
+    },
+    {
+      "type": 0,
+      "value": " per second (original)"
+    }
+  ],
   "RvXRbe": [
     {
       "type": 0,
@@ -1163,6 +1179,16 @@
     {
       "type": 0,
       "value": "Штабы"
+    }
+  ],
+  "S4qIAN": [
+    {
+      "type": 1,
+      "value": "rate"
+    },
+    {
+      "type": 0,
+      "value": " per second"
     }
   ],
   "SDo2PQ": [
@@ -2569,6 +2595,12 @@
     {
       "type": 0,
       "value": "Случайная"
+    }
+  ],
+  "y8HhMc": [
+    {
+      "type": 0,
+      "value": "Network update rate"
     }
   ],
   "yG7bvi": [

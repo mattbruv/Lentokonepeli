@@ -38,9 +38,12 @@ import {
     BOT_WARNING_THRESHOLD,
     BotDifficultyChoice,
     DIFFICULTIES,
+    DEFAULT_NETWORK_UPDATE_INTERVAL,
     LOBBY_NAME_MAX_LENGTH,
     MAX_BOTS,
+    NETWORK_UPDATE_INTERVALS,
 } from "../hooks/useLocalHost";
+import { DEFAULT_TICK_INTERVAL } from "../gameLoop";
 import { GameSettings, GameSettingsFields } from "./GameSettingsFields";
 import classes from "./HostMenu.module.css";
 
@@ -86,6 +89,8 @@ type HostMenuProps = {
     onLobbyNameChange: (name: string) => void;
     worldState: WorldState | null;
     onEndRound: () => void;
+    networkUpdateInterval: number;
+    onNetworkUpdateIntervalChange: (ticks: number) => void;
     gameSettings: GameSettings;
     onChangeGame: (settings: GameSettings) => void;
     hostGuid: string;
@@ -159,7 +164,14 @@ export function HostMenu(props: HostMenuProps) {
     );
 }
 
-function GameTab({ lobbyName, onLobbyNameChange, worldState, onEndRound }: HostMenuProps) {
+function GameTab({
+    lobbyName,
+    onLobbyNameChange,
+    worldState,
+    onEndRound,
+    networkUpdateInterval,
+    onNetworkUpdateIntervalChange,
+}: HostMenuProps) {
     const intl = useIntl();
     const [draft, setDraft] = useState(lobbyName);
 
@@ -203,6 +215,47 @@ function GameTab({ lobbyName, onLobbyNameChange, worldState, onEndRound }: HostM
                     </Button>
                 </Group>
             </form>
+
+            <Stack gap={6}>
+                <Select
+                    label={intl.formatMessage({
+                        defaultMessage: "Network update rate",
+                        description: "Label for the host menu dropdown choosing how often game updates are sent",
+                    })}
+                    value={`${networkUpdateInterval}`}
+                    allowDeselect={false}
+                    data={NETWORK_UPDATE_INTERVALS.map((ticks) => {
+                        const rate = Math.round(1000 / (DEFAULT_TICK_INTERVAL * ticks));
+                        return {
+                            value: `${ticks}`,
+                            label:
+                                ticks === DEFAULT_NETWORK_UPDATE_INTERVAL
+                                    ? intl.formatMessage(
+                                          {
+                                              defaultMessage: "{rate} per second (original)",
+                                              description:
+                                                  "Host menu network update rate option matching the original game",
+                                          },
+                                          { rate },
+                                      )
+                                    : intl.formatMessage(
+                                          {
+                                              defaultMessage: "{rate} per second",
+                                              description: "Host menu network update rate option",
+                                          },
+                                          { rate },
+                                      ),
+                        };
+                    })}
+                    onChange={(v) => v && onNetworkUpdateIntervalChange(Number(v))}
+                />
+                <span className={classes.hint}>
+                    <FormattedMessage
+                        defaultMessage="How often game updates are sent to players. Lower rates use less bandwidth but look less smooth."
+                        description="Explanation under the host menu network update rate dropdown"
+                    />
+                </span>
+            </Stack>
 
             <Stack gap={6}>
                 <Button
