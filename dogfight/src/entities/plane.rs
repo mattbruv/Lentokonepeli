@@ -95,14 +95,16 @@ pub struct Plane {
     x: i32,
     y: i32,
     team: Property<Team>,
+    #[delta]
     client_x: Property<i16>,
+    #[delta]
     client_y: Property<i16>,
+    direction: Property<u8>,
     client_fuel: Property<u8>,
     client_ammo: Property<u8>,
     client_health: Property<u8>,
     total_bombs: Property<u8>,
     plane_type: Property<PlaneType>,
-    direction: Property<u8>,
     mode: Property<PlaneMode>,
     motor_on: Property<bool>,
     flipped: Property<bool>,

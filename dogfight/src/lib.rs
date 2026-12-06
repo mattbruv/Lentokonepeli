@@ -7,6 +7,8 @@ pub mod debug;
 #[cfg(test)]
 mod determinism_tests;
 #[cfg(test)]
+mod network_stream_tests;
+#[cfg(test)]
 mod rules_determinism_tests;
 pub mod entities;
 pub mod game_event;

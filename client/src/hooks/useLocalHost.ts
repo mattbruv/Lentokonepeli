@@ -187,6 +187,7 @@ export function useLocalHost(
 
     // A collection of the connected users
     const dataConnections = useRef<Map<string, ConnectedPlayer>>(new Map());
+    const pendingJoins = useRef<Map<string, ConnectedPlayer>>(new Map());
     const pingInterval = useRef<ReturnType<typeof setInterval> | null>(null);
     const replayRequests = useRef<Map<string, number>>(new Map());
     const replayCache = useRef<{ bytes: Uint8Array; createdAt: number } | null>(null);
@@ -208,12 +209,31 @@ export function useLocalHost(
             const events = JSON.parse(events_json) as ServerOutput[];
 
             // Don't send things off unless there's something to send off.
-            if (!events.length) return;
+            if (events.length) {
+                broadcast(changed_state);
 
-            broadcast(changed_state);
+                // Update client
+                dogfight.handleGameEvents(events);
+            }
 
-            // Update client
-            dogfight.handleGameEvents(events);
+            admitPendingJoins();
+        }
+    }
+
+    function admitPendingJoins() {
+        if (!pendingJoins.current.size) return;
+        const fullState = dogfight.engine.get_full_state();
+        const joining = [...pendingJoins.current.values()];
+        pendingJoins.current.clear();
+
+        for (const user of joining) {
+            if (!user.connection.open) continue;
+            dataConnections.current.set(user.connection.connectionId, user);
+
+            const out: ServerOutput = { type: "YourPlayerGuid", data: user.player_guid };
+            if (!safeSend(user, fullState)) continue;
+            if (user.spectator === null && !safeSend(user, JSON.stringify(out))) continue;
+            safeSend(user, JSON.stringify(lobbyInfo()));
         }
     }
 
@@ -258,7 +278,7 @@ export function useLocalHost(
             if (
                 kickedPeers.current.has(conn.peer) ||
                 conn.serialization !== "binary" ||
-                dataConnections.current.size >= MAX_GUESTS
+                dataConnections.current.size + pendingJoins.current.size >= MAX_GUESTS
             ) {
                 conn.on("open", () => conn.close());
                 return;
@@ -269,6 +289,7 @@ export function useLocalHost(
 
             conn.on("close", () => {
                 dataConnections.current.delete(conn.connectionId);
+                pendingJoins.current.delete(conn.connectionId);
                 if (spectator === null) {
                     hostInput.current.push({ player_guid: PLAYER_GUID, command: { type: "RemovePlayer" } });
                 }
@@ -290,16 +311,7 @@ export function useLocalHost(
                     commandCount: 0,
                     chatTimes: [],
                 };
-                dataConnections.current.set(conn.connectionId, user);
-
-                const out: ServerOutput = { type: "YourPlayerGuid", data: PLAYER_GUID };
-                if (
-                    !safeSend(user, dogfight.engine.get_full_state()) ||
-                    (spectator === null && !safeSend(user, JSON.stringify(out))) ||
-                    !safeSend(user, JSON.stringify(lobbyInfo()))
-                ) {
-                    return;
-                }
+                pendingJoins.current.set(conn.connectionId, user);
 
                 conn.on("data", (data) => {
                     if (!dataConnections.current.has(conn.connectionId)) return;

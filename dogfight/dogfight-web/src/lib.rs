@@ -6,8 +6,9 @@ use dogfight::{
     input::{game_input_from_string, is_valid_command, ServerInput},
     level::parse_level_to_json,
     network::{
-        encoding::NetworkedBytes, game_events_from_bytes, game_events_to_binary,
-        game_events_to_json, player_command_json_from_binary, player_command_json_to_binary,
+        encoding::{DeltaState, NetworkedBytes},
+        game_events_from_stream, game_events_to_json, game_events_to_stream,
+        player_command_json_from_binary, player_command_json_to_binary,
     },
     output::ServerOutput,
     replay::{
@@ -40,6 +41,8 @@ pub struct DogfightWeb {
     replay: Option<ReplayFile>,
     bots: BotManager,
     pending_input: Vec<ServerInput>,
+    encoder: DeltaState,
+    decoder: DeltaState,
 }
 
 #[wasm_bindgen]
@@ -52,11 +55,19 @@ impl DogfightWeb {
             replay: None,
             bots: BotManager::new(),
             pending_input: vec![],
+            encoder: DeltaState::default(),
+            decoder: DeltaState::default(),
         }
     }
 
     pub fn load_level(&mut self, world: String) {
         self.world.load_level(&world);
+        self.reset_stream();
+    }
+
+    pub fn reset_stream(&mut self) {
+        self.encoder.clear();
+        self.decoder.clear();
     }
 
     pub fn load_replay(&mut self, bytes: Vec<u8>) -> () {
@@ -71,6 +82,7 @@ impl DogfightWeb {
             self.world.set_game_mode(replay.game_mode);
             self.world.set_rules(replay.rules);
             self.replay = Some(replay);
+            self.reset_stream();
         }
     }
 
@@ -116,6 +128,7 @@ impl DogfightWeb {
             GameRules::from_json(rules_json).unwrap_or_default(),
         );
         self.world = world;
+        self.reset_stream();
         self.world.set_replay_start_time(now() as u64);
         self.bots.reset();
         self.pending_input = rejoin;
@@ -196,6 +209,7 @@ impl DogfightWeb {
             self.world.set_rules(replay.rules);
             self.world.simulate_until(replay, Some(until_tick), true);
         }
+        self.reset_stream();
     }
 
     pub fn tick_replay(&mut self) -> () {
@@ -207,14 +221,13 @@ impl DogfightWeb {
 
     pub fn flush_changed_state(&mut self) -> Vec<u8> {
         let changed_state = self.world.flush_changed_state();
-        let binary = game_events_to_binary(&changed_state);
-        binary
+        game_events_to_stream(&changed_state, &mut self.encoder, false)
     }
 
-    pub fn get_full_state(&self) -> Vec<u8> {
+    pub fn get_full_state(&mut self) -> Vec<u8> {
         let all_state = self.world.get_full_state();
         let out = vec![ServerOutput::EntityChanges(all_state)];
-        game_events_to_binary(&out)
+        game_events_to_stream(&out, &mut self.encoder, true)
     }
 
     pub fn inspect(&self, x: i16, y: i16, radius: i16) -> String {
@@ -237,8 +250,8 @@ impl DogfightWeb {
         self.world.collision_hits_json()
     }
 
-    pub fn game_events_from_binary(&self, binary: Vec<u8>) -> String {
-        let events = game_events_from_bytes(&binary);
+    pub fn game_events_from_binary(&mut self, binary: Vec<u8>) -> String {
+        let events = game_events_from_stream(&binary, &mut self.decoder);
         game_events_to_json(&events)
     }
 }

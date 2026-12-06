@@ -23,7 +23,9 @@ pub struct Bomb {
     origin: PlaneId,
     x: i32,
     y: i32,
+    #[delta]
     client_x: Property<i16>,
+    #[delta]
     client_y: Property<i16>,
     direction: Property<u8>,
     angle: f64,

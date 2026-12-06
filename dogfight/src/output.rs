@@ -5,8 +5,8 @@ use crate::{
     entities::{container::PlayerId, player::PlayerGuid, types::Team},
     game_event::{ChatMessage, KillEvent},
     network::{
-        encoding::{read_varint, write_varint, NetworkedBytes},
-        entity_changes_to_binary, EntityChange,
+        encoding::{read_varint, write_varint, DeltaState, NetworkedBytes},
+        EntityChange,
     },
 };
 
@@ -32,13 +32,26 @@ pub enum ServerOutput {
 
 impl NetworkedBytes for ServerOutput {
     fn to_bytes(&self) -> Vec<u8> {
+        self.encode_with(&mut DeltaState::default())
+    }
+
+    fn from_bytes(bytes: &[u8]) -> Option<(&[u8], Self)> {
+        Self::decode_with(bytes, &mut DeltaState::default())
+    }
+}
+
+impl ServerOutput {
+    pub fn encode_with(&self, state: &mut DeltaState) -> Vec<u8> {
         let mut bytes: Vec<u8> = vec![];
 
         match &self {
             ServerOutput::EntityChanges(changes) => {
                 bytes.push(0);
                 write_varint(changes.len() as u32, &mut bytes);
-                bytes.extend(entity_changes_to_binary(changes));
+                let mut prev_type = None;
+                for change in changes {
+                    bytes.extend(change.encode_with(state, &mut prev_type));
+                }
             }
             ServerOutput::PlayerJoin(name) => {
                 bytes.push(1);
@@ -82,7 +95,7 @@ impl NetworkedBytes for ServerOutput {
         bytes
     }
 
-    fn from_bytes(bytes: &[u8]) -> Option<(&[u8], Self)> {
+    pub fn decode_with<'a>(bytes: &'a [u8], state: &mut DeltaState) -> Option<(&'a [u8], Self)> {
         let (mut slice, variant) = u8::from_bytes(bytes)?;
 
         match variant {
@@ -91,9 +104,10 @@ impl NetworkedBytes for ServerOutput {
                 let (bytes, change_length) = read_varint(slice)?;
                 slice = &bytes;
                 let mut changes = vec![];
+                let mut prev_type = None;
 
                 for _ in 0..change_length {
-                    let (bytes, update) = EntityChange::from_bytes(slice)?;
+                    let (bytes, update) = EntityChange::decode_with(slice, state, &mut prev_type)?;
                     slice = &bytes;
                     changes.push(update);
                 }
@@ -140,7 +154,7 @@ impl NetworkedBytes for ServerOutput {
                 let (bytes, name) = String::from_bytes(slice)?;
                 Some((bytes, ServerOutput::Highlight(name)))
             }
-            _ => panic!("Unrecognized enum variant in Event: {}", variant),
+            _ => None,
         }
     }
 }

@@ -65,7 +65,7 @@ pub fn enum_bytes(input: TokenStream) -> TokenStream {
     })
 }
 
-#[proc_macro_derive(Networked)]
+#[proc_macro_derive(Networked, attributes(delta))]
 pub fn networked(input: TokenStream) -> TokenStream {
     // Parse the input tokens into a syntax tree
     let input = parse_macro_input!(input as DeriveInput);
@@ -91,14 +91,20 @@ pub fn networked(input: TokenStream) -> TokenStream {
 
     // Iterate through the fields and collect identifiers and types
     let mut property_fields = Vec::new();
+    let mut delta_flags = Vec::new();
 
     for field in fields {
         if let Some((field_ident, property_type)) = extract_property_info(&field) {
+            delta_flags.push(field.attrs.iter().any(|a| a.path().is_ident("delta")));
             property_fields.push((field_ident, property_type));
         }
     }
 
-    let header_byte_count = (property_fields.len() + 7) / 8;
+    let delta_count = delta_flags.iter().filter(|d| **d).count();
+    if delta_count > 2 {
+        panic!("At most 2 delta properties are supported");
+    }
+    let header_group_count = ((property_fields.len() + 6) / 7).max(1);
 
     // Generate the new struct definition
     let properties_struct_name =
@@ -167,14 +173,30 @@ pub fn networked(input: TokenStream) -> TokenStream {
 
     expanded.extend(networked_impl);
 
-    let to_bytes = property_fields.iter().map(|(ident, _)| {
-        quote! {
-            is_set.push(self.#ident.is_some());
-            if let Some(val) = &self.#ident {
-                bytes.extend(val.to_bytes());
+    let mut delta_index = 0usize;
+    let to_bytes = property_fields
+        .iter()
+        .zip(delta_flags.iter())
+        .map(|((ident, _), is_delta)| {
+            if *is_delta {
+                let index = delta_index;
+                delta_index += 1;
+                quote! {
+                    is_set.push(self.#ident.is_some());
+                    if let Some(val) = &self.#ident {
+                        crate::network::encoding::write_delta(*val, &mut base[#index], &mut bytes);
+                    }
+                }
+            } else {
+                quote! {
+                    is_set.push(self.#ident.is_some());
+                    if let Some(val) = &self.#ident {
+                        bytes.extend(val.to_bytes());
+                    }
+                }
             }
-        }
-    });
+        })
+        .collect::<Vec<_>>();
 
     let property_init = property_fields.iter().map(|(ident, _)| {
         quote! {
@@ -182,43 +204,58 @@ pub fn networked(input: TokenStream) -> TokenStream {
         }
     });
 
+    let mut delta_index = 0usize;
     let property_loads = property_fields
         .iter()
+        .zip(delta_flags.iter())
         .enumerate()
-        .map(|(index, (ident, ty))| {
-            quote! {
-                // If the header is set, read bytes of that type
-                if header[#index] {
-                    let data = #ty::from_bytes(data_bytes)?;
-                    parsed.#ident = Some(data.1);
-                    // set data byte slice to new range
-                    data_bytes = data.0;
+        .map(|(index, ((ident, ty), is_delta))| {
+            if *is_delta {
+                let base_index = delta_index;
+                delta_index += 1;
+                quote! {
+                    if header[#index] {
+                        let (rest, value) = crate::network::encoding::read_delta(data_bytes, &mut base[#base_index])?;
+                        parsed.#ident = Some(value);
+                        data_bytes = rest;
+                    }
+                }
+            } else {
+                quote! {
+                    if header[#index] {
+                        let data = #ty::from_bytes(data_bytes)?;
+                        parsed.#ident = Some(data.1);
+                        data_bytes = data.0;
+                    }
                 }
             }
-        });
+        })
+        .collect::<Vec<_>>();
 
     let property_impl = quote! {
         use crate::network::encoding::NetworkedBytes;
         use crate::network::encoding::property_header_bytes;
         use crate::network::encoding::parse_property_header_bytes;
+        use crate::network::encoding::{DeltaBase, DeltaProperties};
 
-        impl NetworkedBytes for #properties_struct_name {
-            fn to_bytes(&self) -> Vec<u8> {
+        impl DeltaProperties for #properties_struct_name {
+            const DELTA_FIELDS: usize = #delta_count;
+
+            #[allow(unused_variables)]
+            fn encode_with(&self, base: &mut DeltaBase) -> Vec<u8> {
                 let mut bytes = vec![];
                 let mut is_set = vec![];
 
                 #(#to_bytes)*
 
                 let mut header_bytes = property_header_bytes(is_set);
-
-                // combine header + property bytes and return that
                 header_bytes.extend(bytes);
                 header_bytes
             }
 
-            fn from_bytes(bytes: &[u8]) -> Option<(&[u8], Self)> {
-
-                let (header, mut data_bytes) = parse_property_header_bytes(bytes, #header_byte_count);
+            #[allow(unused_variables)]
+            fn decode_with<'a>(bytes: &'a [u8], base: &mut DeltaBase) -> Option<(&'a [u8], Self)> {
+                let (header, mut data_bytes) = parse_property_header_bytes(bytes, #header_group_count)?;
 
                 let mut parsed = #properties_struct_name {
                     #(#property_init),*
@@ -227,6 +264,16 @@ pub fn networked(input: TokenStream) -> TokenStream {
                 #(#property_loads)*
 
                 Some((data_bytes, parsed))
+            }
+        }
+
+        impl NetworkedBytes for #properties_struct_name {
+            fn to_bytes(&self) -> Vec<u8> {
+                self.encode_with(&mut DeltaBase::default())
+            }
+
+            fn from_bytes(bytes: &[u8]) -> Option<(&[u8], Self)> {
+                Self::decode_with(bytes, &mut DeltaBase::default())
             }
         }
     };

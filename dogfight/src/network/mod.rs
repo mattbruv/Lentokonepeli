@@ -18,7 +18,7 @@ use crate::{
     replay::file::{ReplayFile, ReplaySummary, ReplayTick},
 };
 
-use self::encoding::NetworkedBytes;
+use self::encoding::{read_varint, write_varint, DeltaState, NetworkedBytes};
 
 pub trait NetworkedEntity {
     fn get_full_properties(&self) -> EntityProperties;
@@ -32,13 +32,45 @@ pub(crate) fn entity_changes_to_json(state: Vec<EntityChange>) -> String {
 }
 */
 
-pub(crate) fn entity_changes_to_binary(state: &Vec<EntityChange>) -> Vec<u8> {
-    //log(&format!("{:?}", state).into());
-    state.iter().flat_map(|x| x.to_bytes()).collect()
+pub fn game_events_to_stream(
+    events: &[ServerOutput],
+    state: &mut DeltaState,
+    keyframe: bool,
+) -> Vec<u8> {
+    if keyframe {
+        state.clear();
+    }
+    let mut bytes = vec![keyframe as u8];
+    write_varint(events.len() as u32, &mut bytes);
+    for event in events {
+        bytes.extend(event.encode_with(state));
+    }
+    bytes
 }
 
-pub fn game_events_to_binary(events: &Vec<ServerOutput>) -> Vec<u8> {
-    events.to_bytes()
+pub fn game_events_from_stream(bytes: &[u8], state: &mut DeltaState) -> Vec<ServerOutput> {
+    let Some((&kind, rest)) = bytes.split_first() else {
+        return vec![];
+    };
+    match kind {
+        0 => {}
+        1 => state.clear(),
+        _ => return vec![],
+    }
+    let Some((mut rest, count)) = read_varint(rest) else {
+        return vec![];
+    };
+    let mut events = vec![];
+    for _ in 0..count {
+        match ServerOutput::decode_with(rest, state) {
+            Some((remaining, event)) => {
+                rest = remaining;
+                events.push(event);
+            }
+            None => return vec![],
+        }
+    }
+    events
 }
 
 pub fn player_command_json_from_binary(bytes: &Vec<u8>) -> String {
@@ -72,14 +104,6 @@ pub fn replay_tick_binary_to_json(replay_tick_binary: Vec<u8>) -> String {
 
 fn player_command_from_json(command_json: &str) -> PlayerCommand {
     serde_json::from_str::<PlayerCommand>(&command_json).unwrap()
-}
-
-pub fn game_events_from_bytes(bytes: &Vec<u8>) -> Vec<ServerOutput> {
-    //log(&format!("data: {:?}", bytes).into());
-    match Vec::<ServerOutput>::from_bytes(bytes) {
-        Some((_, events)) => events,
-        None => vec![],
-    }
 }
 
 pub fn game_events_to_json(events: &Vec<ServerOutput>) -> String {

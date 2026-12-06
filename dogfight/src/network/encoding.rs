@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use crate::{
     entities::{
@@ -49,15 +49,31 @@ pub(crate) fn read_varint(bytes: &[u8]) -> Option<(&[u8], u32)> {
     None
 }
 
-/**
- * This function is used to create the header bytes to tell
- * if properties of an object are changed/included in the binary data or not.
- * It takes a vector of booleans representing the set state of each property in order,
- * and returns this data smushed into bytes
- */
+pub type DeltaBase = [i16; 2];
+
+pub trait DeltaProperties: Sized {
+    const DELTA_FIELDS: usize;
+    fn encode_with(&self, base: &mut DeltaBase) -> Vec<u8>;
+    fn decode_with<'a>(bytes: &'a [u8], base: &mut DeltaBase) -> Option<(&'a [u8], Self)>;
+}
+
+pub fn write_delta(value: i16, base: &mut i16, out: &mut Vec<u8>) {
+    let delta = value as i32 - *base as i32;
+    write_varint(((delta << 1) ^ (delta >> 31)) as u32, out);
+    *base = value;
+}
+
+pub fn read_delta<'a>(bytes: &'a [u8], base: &mut i16) -> Option<(&'a [u8], i16)> {
+    let (rest, zigzag) = read_varint(bytes)?;
+    let delta = (zigzag >> 1) as i32 ^ -((zigzag & 1) as i32);
+    let value = i16::try_from(*base as i32 + delta).ok()?;
+    *base = value;
+    Some((rest, value))
+}
+
 pub fn property_header_bytes(is_property_set_vector: Vec<bool>) -> Vec<u8> {
-    let byte_vector: Vec<u8> = is_property_set_vector
-        .chunks(8)
+    let mut groups: Vec<u8> = is_property_set_vector
+        .chunks(7)
         .map(|chunk| {
             chunk
                 .iter()
@@ -72,22 +88,38 @@ pub fn property_header_bytes(is_property_set_vector: Vec<bool>) -> Vec<u8> {
         })
         .collect();
 
-    byte_vector
+    while groups.len() > 1 && *groups.last().unwrap() == 0 {
+        groups.pop();
+    }
+    if groups.is_empty() {
+        groups.push(0);
+    }
+    let last = groups.len() - 1;
+    for group in &mut groups[..last] {
+        *group |= 0x80;
+    }
+    groups
 }
 
-pub fn parse_property_header_bytes(header_bytes: &[u8], num_bytes: usize) -> (Vec<bool>, &[u8]) {
-    let mut properties = Vec::new();
+pub fn parse_property_header_bytes(
+    header_bytes: &[u8],
+    max_groups: usize,
+) -> Option<(Vec<bool>, &[u8])> {
+    let mut properties = vec![false; max_groups * 7];
     let mut remaining_bytes = header_bytes;
 
-    for _ in 0..num_bytes {
-        let byte = remaining_bytes.get(0).copied().unwrap_or(0);
-        for i in 0..8 {
-            properties.push(byte & (1 << i) != 0);
+    for group in 0..max_groups {
+        let (&byte, rest) = remaining_bytes.split_first()?;
+        remaining_bytes = rest;
+        for i in 0..7 {
+            properties[group * 7 + i] = byte & (1 << i) != 0;
         }
-        remaining_bytes = remaining_bytes.get(1..).unwrap_or(&[]);
+        if byte & 0x80 == 0 {
+            return Some((properties, remaining_bytes));
+        }
     }
 
-    (properties, remaining_bytes)
+    None
 }
 
 pub trait NetworkedBytes {
@@ -97,152 +129,159 @@ pub trait NetworkedBytes {
         Self: Sized;
 }
 
-impl NetworkedBytes for EntityChange {
-    fn to_bytes(&self) -> Vec<u8> {
-        let ent_type_bytes = self.ent_type.to_bytes();
-        let ent_type_u8 = ent_type_bytes.first().unwrap();
-        let update_type: u8 = match self.update {
+#[derive(Default)]
+pub struct DeltaState {
+    bases: HashMap<(u8, u16), DeltaBase>,
+}
+
+impl DeltaState {
+    pub fn clear(&mut self) {
+        self.bases.clear();
+    }
+}
+
+fn encode_props<P: DeltaProperties>(props: &P, key: (u8, u16), state: &mut DeltaState) -> Vec<u8> {
+    if P::DELTA_FIELDS == 0 {
+        return props.encode_with(&mut DeltaBase::default());
+    }
+    props.encode_with(state.bases.entry(key).or_default())
+}
+
+fn decode_props<'a, P: DeltaProperties>(
+    bytes: &'a [u8],
+    key: (u8, u16),
+    state: &mut DeltaState,
+) -> Option<(&'a [u8], P)> {
+    if P::DELTA_FIELDS == 0 {
+        return P::decode_with(bytes, &mut DeltaBase::default());
+    }
+    let mut base = state.bases.get(&key).copied().unwrap_or_default();
+    let decoded = P::decode_with(bytes, &mut base)?;
+    state.bases.insert(key, base);
+    Some(decoded)
+}
+
+macro_rules! for_each_entity_type {
+    ($apply:ident) => {
+        $apply!(
+            Man => Man, ManProperties;
+            Plane => Plane, PlaneProperties;
+            Player => Player, PlayerProperties;
+            BackgroundItem => BackgroundItem, BackgroundItemProperties;
+            Ground => Ground, GroundProperties;
+            Coast => Coast, CoastProperties;
+            Runway => Runway, RunwayProperties;
+            Water => Water, WaterProperties;
+            Bunker => Bunker, BunkerProperties;
+            WorldInfo => WorldInfo, WorldInfoProperties;
+            Bomb => Bomb, BombProperties;
+            Explosion => Explosion, ExplosionProperties;
+            Hill => Hill, HillProperties;
+            Bullet => Bullet, BulletProperties
+        )
+    };
+}
+
+impl EntityChange {
+    pub(crate) fn encode_with(
+        &self,
+        state: &mut DeltaState,
+        prev_type: &mut Option<u8>,
+    ) -> Vec<u8> {
+        let ent_type_u8 = *self.ent_type.to_bytes().first().unwrap();
+        let key = (ent_type_u8, self.id);
+        let type_changed = *prev_type != Some(ent_type_u8);
+        *prev_type = Some(ent_type_u8);
+
+        let update_type: u32 = match self.update {
             EntityChangeType::Deleted => 0,
             EntityChangeType::Properties(_) => 1,
         };
-
-        debug_assert!(*ent_type_u8 < 16);
-        let header: u32 =
-            ((self.id as u32) << 5) | ((*ent_type_u8 as u32) << 1) | update_type as u32;
+        let header: u32 = ((self.id as u32) << 2) | ((type_changed as u32) << 1) | update_type;
 
         let mut encoded = vec![];
         write_varint(header, &mut encoded);
+        if type_changed {
+            encoded.push(ent_type_u8);
+        }
 
-        let data_encoded: Vec<u8> = match &self.update {
-            EntityChangeType::Properties(props) => match props {
-                EntityProperties::Man(man) => man.to_bytes(),
-                EntityProperties::Plane(plane) => plane.to_bytes(),
-                EntityProperties::Player(player) => player.to_bytes(),
-                EntityProperties::BackgroundItem(bg_item) => bg_item.to_bytes(),
-                EntityProperties::Ground(ground) => ground.to_bytes(),
-                EntityProperties::Coast(coast) => coast.to_bytes(),
-                EntityProperties::Runway(runway) => runway.to_bytes(),
-                EntityProperties::Water(water) => water.to_bytes(),
-                EntityProperties::Bunker(bunker) => bunker.to_bytes(),
-                EntityProperties::WorldInfo(world_info) => world_info.to_bytes(),
-                EntityProperties::Bomb(bomb) => bomb.to_bytes(),
-                EntityProperties::Explosion(explosion) => explosion.to_bytes(),
-                EntityProperties::Hill(hill) => hill.to_bytes(),
-                EntityProperties::Bullet(bullet) => bullet.to_bytes(),
-            },
-            _ => vec![],
-        };
-
-        // If nothing was encoded, don't return anything.
-        //      if data_encoded.len() <= 1 {
-        //          return vec![];
-        //      }
-
-        encoded.extend(data_encoded);
+        macro_rules! encode_match {
+            ($($variant:ident => $_t:ident, $_p:ident);*) => {
+                match &self.update {
+                    EntityChangeType::Deleted => {
+                        state.bases.remove(&key);
+                    }
+                    EntityChangeType::Properties(props) => match props {
+                        $(EntityProperties::$variant(p) => encoded.extend(encode_props(p, key, state)),)*
+                    },
+                }
+            };
+        }
+        for_each_entity_type!(encode_match);
 
         encoded
     }
 
-    fn from_bytes(bytes: &[u8]) -> Option<(&[u8], Self)> {
+    pub(crate) fn decode_with<'a>(
+        bytes: &'a [u8],
+        state: &mut DeltaState,
+        prev_type: &mut Option<u8>,
+    ) -> Option<(&'a [u8], Self)> {
         let (mut bytes, header) = read_varint(bytes)?;
 
         let update_type = header & 1;
+        let type_changed = header & 2 != 0;
+        let entity_id: u16 = (header >> 2).try_into().ok()?;
 
-        let ent_byte = ((header >> 1) & 0x0f) as u8;
-        let slice = vec![ent_byte];
-        let (_, ent_type) = EntityType::from_bytes(&slice)?;
+        let ent_byte = if type_changed {
+            let (&byte, rest) = bytes.split_first()?;
+            bytes = rest;
+            byte
+        } else {
+            (*prev_type)?
+        };
+        *prev_type = Some(ent_byte);
+        let (_, ent_type) = EntityType::from_bytes(&[ent_byte])?;
+        let key = (ent_byte, entity_id);
 
-        let entity_id: u16 = (header >> 5).try_into().ok()?;
+        macro_rules! decode_match {
+            ($($variant:ident => $t:ident, $p:ident);*) => {
+                match ent_type {
+                    $(EntityType::$t => {
+                        let (rest, props) = decode_props::<$p>(bytes, key, state)?;
+                        bytes = rest;
+                        EntityChangeType::Properties(EntityProperties::$variant(props))
+                    })*
+                }
+            };
+        }
 
-        let update: EntityChangeType = match update_type {
-            0 => EntityChangeType::Deleted,
+        let update = match update_type {
+            0 => {
+                state.bases.remove(&key);
+                EntityChangeType::Deleted
+            }
+            _ => for_each_entity_type!(decode_match),
+        };
 
-            // for each possible type:
-            // parse the properties from bytes,
-            // advance the byte array,
-            // and return the new struct
-            1 => match ent_type {
-                EntityType::Man => {
-                    let (slice, props) = ManProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Man(props))
-                }
-                EntityType::Plane => {
-                    let (slice, props) = PlaneProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Plane(props))
-                }
-                EntityType::Player => {
-                    let (slice, props) = PlayerProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Player(props))
-                }
-                EntityType::BackgroundItem => {
-                    let (slice, props) = BackgroundItemProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::BackgroundItem(props))
-                }
-                EntityType::Ground => {
-                    let (slice, props) = GroundProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Ground(props))
-                }
-                EntityType::Coast => {
-                    let (slice, props) = CoastProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Coast(props))
-                }
-                EntityType::Runway => {
-                    let (slice, props) = RunwayProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Runway(props))
-                }
-                EntityType::Water => {
-                    let (slice, props) = WaterProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Water(props))
-                }
-                EntityType::Bunker => {
-                    let (slice, props) = BunkerProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Bunker(props))
-                }
-                EntityType::WorldInfo => {
-                    let (slice, props) = WorldInfoProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::WorldInfo(props))
-                }
-                EntityType::Bomb => {
-                    let (slice, props) = BombProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Bomb(props))
-                }
-                EntityType::Explosion => {
-                    let (slice, props) = ExplosionProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Explosion(props))
-                }
-                EntityType::Hill => {
-                    let (slice, props) = HillProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Hill(props))
-                }
-                EntityType::Bullet => {
-                    let (slice, props) = BulletProperties::from_bytes(bytes)?;
-                    bytes = slice;
-                    EntityChangeType::Properties(EntityProperties::Bullet(props))
-                }
+        Some((
+            bytes,
+            EntityChange {
+                ent_type,
+                id: entity_id,
+                update,
             },
-            _ => return None,
-        };
+        ))
+    }
+}
 
-        let change: EntityChange = EntityChange {
-            ent_type: ent_type,
-            id: entity_id,
-            update: update,
-        };
+impl NetworkedBytes for EntityChange {
+    fn to_bytes(&self) -> Vec<u8> {
+        self.encode_with(&mut DeltaState::default(), &mut None)
+    }
 
-        Some((bytes, change))
+    fn from_bytes(bytes: &[u8]) -> Option<(&[u8], Self)> {
+        Self::decode_with(bytes, &mut DeltaState::default(), &mut None)
     }
 }
 

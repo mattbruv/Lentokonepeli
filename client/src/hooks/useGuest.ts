@@ -392,6 +392,7 @@ export function useGuest(myName: string, clan: string, spectator: boolean) {
                             setLobbyName(parsed.data.name);
                             setRules(parsed.data.rules ? sanitizeRules(parsed.data.rules) : null);
                         } else if (parsed.type === "WorldReset") {
+                            dogfight.engine.reset_stream();
                             dogfight.clearEntities();
                         } else {
                             setStatus({ phase: "kicked" });

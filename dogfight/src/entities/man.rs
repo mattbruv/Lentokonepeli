@@ -45,7 +45,9 @@ pub struct Man {
     y_speed: i32,
 
     team: Property<Team>,
+    #[delta]
     client_x: Property<i16>,
+    #[delta]
     client_y: Property<i16>,
     state: Property<ManState>,
 
